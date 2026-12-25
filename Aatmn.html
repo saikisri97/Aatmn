@@ -296,15 +296,16 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
 main[data-mode="today"] { max-width:none; max-height:none; height:100vh; padding:2vh 4%; }
 main[data-mode="today"] header { display:none; }
 main[data-mode="today"] #waveBar { display:none; }
-.noticeClocks { display:flex; gap:3%; justify-content:space-between; margin:3vh 0 2vh; }
+.noticeClocks { display:flex; gap:3%; justify-content:space-between; margin:1vh 0 2vh; text-align:center; }
 .noticeClocks div { flex:1; min-width:0; border-top:2px solid; padding:9px 14px 12px; }
 .noticeClocks small,.noticeClocks em { display:block; font-size:11px; font-style:normal; letter-spacing:2px; }
 .noticeClocks small span { opacity:.62; }
-.noticeClocks strong { display:block; font-size:clamp(52px,10vw,126px); line-height:1.04; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.noticeClocks strong { display:block; font-size:22px; line-height:1.2; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.noticeClocks canvas { display:block; width:43vh; max-width:100%; height:43vh; max-height:330px; object-fit:contain; margin:5px auto; }
 .germanClock { color:#d5dce7; border-color:#92a4bc; background:#141c29; }
-.germanClock strong { font-family:Roboto,Arial,sans-serif; font-weight:300; letter-spacing:-5px; }
+.germanClock strong { font-family:Roboto,Arial,sans-serif; font-weight:400; letter-spacing:1px; }
 .indianClock { color:#e9dfd0; border-color:#cfaa79; background:#211d20; }
-.indianClock strong { font-family:Georgia,serif; font-weight:400; letter-spacing:-4px; }
+.indianClock strong { font-family:Georgia,serif; font-weight:400; letter-spacing:1px; }
 .noticeClocks em { opacity:.55; margin-top:3px; }
 #weatherStrip { color:#b6bdd2; font-size:14px; margin-bottom:12px; }
 body.bedtime main { opacity:.08; }
@@ -461,8 +462,8 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
 </section>
 <section id="todayView" hidden>
   <div class="noticeClocks">
-    <div class="germanClock"><small>DEUTSCHLAND <span>· CET / CEST</span></small><strong id="germanyClock">--:--</strong><em>PRÄZISE ZEIT</em></div>
-    <div class="indianClock"><small>భారత కాలం <span>· INDIA</span></small><strong id="indiaClock">--:--</strong><em>INDIAN STANDARD TIME</em></div>
+    <div class="germanClock"><small>DEUTSCHLAND <span>· CET / CEST</span></small><canvas id="germanyDial" role="img" aria-label="Germany analog clock"></canvas><strong id="germanyClock">--:--</strong><em>PRÄZISE ZEIT</em></div>
+    <div class="indianClock"><small>భారత కాలం <span>· INDIA</span></small><canvas id="indiaDial" role="img" aria-label="India analog clock"></canvas><strong id="indiaClock">--:--</strong><em>INDIAN STANDARD TIME</em></div>
   </div>
   <div id="weatherStrip">Weather connection planned for Uppal · Nallagandla · Paramkudi</div>
   <div class="sectionTitle"><h2>Schedule</h2><span id="todayDate"></span></div>
@@ -927,6 +928,53 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     say(state.paused ? 'Timer paused.' : 'Timer resumed.');
   }
 
+  function drawAnalog(id,zone,indian) {
+    var dial=byId(id), size=Math.min(dial.clientWidth,dial.clientHeight);
+    if (!size) return;
+    var ratio=Math.min(2,window.devicePixelRatio||1);
+    if (dial.width!==Math.round(size*ratio)) dial.width=Math.round(size*ratio);
+    if (dial.height!==Math.round(size*ratio)) dial.height=Math.round(size*ratio);
+    var c=dial.getContext('2d'), now=new Date();
+    var parts=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',
+      minute:'2-digit',second:'2-digit',hour12:false}).format(now).split(':').map(Number);
+    var h=parts[0],m=parts[1],s=parts[2];
+    c.setTransform(dial.width/240,0,0,dial.height/240,0,0);
+    c.clearRect(0,0,240,240);
+    c.translate(120,120);
+    c.fillStyle=indian?'#efe4ce':'#e9edf0';
+    c.beginPath();c.arc(0,0,111,0,Math.PI*2);c.fill();
+    c.strokeStyle=indian?'#af8350':'#6f7a88';c.lineWidth=indian?4:2;c.stroke();
+    if (indian) {
+      c.strokeStyle='#c19c66';c.lineWidth=1;
+      c.beginPath();c.arc(0,0,104,0,Math.PI*2);c.stroke();
+    }
+    for (var i=0;i<60;i++) {
+      c.save();c.rotate(i*Math.PI/30);
+      c.strokeStyle=indian?'#83633f':'#283646';
+      c.lineWidth=i%5?1:2.4;
+      c.beginPath();c.moveTo(0,-99);c.lineTo(0,i%5?-96:-90);c.stroke();
+      c.restore();
+    }
+    c.fillStyle=indian?'#674b31':'#233141';
+    c.font=indian?'17px Georgia,serif':'15px Arial,sans-serif';
+    c.textAlign='center';c.textBaseline='middle';
+    var digits=indian?['౧','౨','౩','౪','౫','౬','౭','౮','౯','౧౦','౧౧','౧౨']:null;
+    for(var n=1;n<=12;n++){
+      var a=n*Math.PI/6;
+      c.fillText(indian?digits[n-1]:String(n),Math.sin(a)*78,-Math.cos(a)*78);
+    }
+    function hand(angle,length,width,color) {
+      c.save();c.rotate(angle*Math.PI/180);c.strokeStyle=color;
+      c.lineWidth=width;c.lineCap='round';c.beginPath();
+      c.moveTo(0,9);c.lineTo(0,-length);c.stroke();c.restore();
+    }
+    hand((h%12)*30+m/2,49,5,indian?'#694a31':'#233141');
+    hand(m*6+s/10,72,3,indian?'#694a31':'#233141');
+    hand(s*6,85,1.3,indian?'#a16a45':'#687ba0');
+    c.fillStyle=indian?'#a16a45':'#687ba0';c.beginPath();c.arc(0,0,4,0,Math.PI*2);c.fill();
+    dial.setAttribute('aria-label',(indian?'India':'Germany')+' '+h+':'+two(m)+':'+two(s));
+  }
+
   function tick() {
     try {
       var berlin=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',
@@ -940,6 +988,8 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     } catch(error) {}
     if (mode==='today') {
       try {
+        drawAnalog('germanyDial','Europe/Berlin',false);
+        drawAnalog('indiaDial','Asia/Kolkata',true);
         byId('germanyClock').textContent=new Intl.DateTimeFormat('en-GB',
           {hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Europe/Berlin'}).format(new Date());
         byId('indiaClock').textContent=new Intl.DateTimeFormat('en-GB',
