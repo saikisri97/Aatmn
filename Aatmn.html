@@ -958,10 +958,9 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     c.fillStyle=indian?'#674b31':'#233141';
     c.font=indian?'17px Georgia,serif':'15px Arial,sans-serif';
     c.textAlign='center';c.textBaseline='middle';
-    var digits=indian?['౧','౨','౩','౪','౫','౬','౭','౮','౯','౧౦','౧౧','౧౨']:null;
     for(var n=1;n<=12;n++){
       var a=n*Math.PI/6;
-      c.fillText(indian?digits[n-1]:String(n),Math.sin(a)*78,-Math.cos(a)*78);
+      c.fillText(String(n),Math.sin(a)*78,-Math.cos(a)*78);
     }
     function hand(angle,length,width,color) {
       c.save();c.rotate(angle*Math.PI/180);c.strokeStyle=color;
