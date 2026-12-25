@@ -284,6 +284,49 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
   .typing #companion { display:none; }
 }
 
+/* Dock mode uses the proximity sensor at the earpiece. */
+main.hands #form, main:not(.hands) #waveBar, main[data-view="lab"] #waveBar,
+main[data-view="clipboard"] #waveBar { display:none; }
+#waveBar { display:flex; align-items:center; min-height:54px; flex:none; background:#0e202d;
+  border:1px solid #244253; padding:0 16px; border-radius:14px; cursor:pointer; color:#d5ecf2; }
+#waveBar svg { width:26px; height:26px; margin-right:12px; color:#7ef4dc; }
+#waveBar strong { font-weight:500; font-size:17px; }
+#waveBar span { font-size:14px; color:#acc4d5; margin-left:auto; }
+#waveBar:hover { border-color:#64cfbf; }
+#handsMenu { position:fixed; z-index:5; left:0; right:0; top:0; bottom:0; display:flex;
+  align-items:center; justify-content:center; background:rgba(3,10,19,.91); padding:10px 18px; }
+#handsBox { width:680px; max-width:100%; max-height:100%; overflow:auto; padding:20px;
+  background:#10212f; border:1px solid #365064; border-radius:20px; }
+#handsBox .row { margin-bottom:12px; }
+#handsTitle { font-size:22px; font-weight:500; letter-spacing:-.4px; }
+#handsBack { min-height:34px; font-size:15px; color:#c2d7e4; }
+#handsDetail { margin:0 0 12px; color:#c3d9e6; white-space:pre-wrap; word-wrap:break-word;
+  font-size:16px; line-height:1.35; max-height:4.1em; overflow:auto; }
+#handsKeys { display:flex; flex-wrap:wrap; margin:-4px; }
+#handsKeys button { flex:none; width:calc(33.333% - 8px); margin:4px; min-height:53px; padding:4px 5px;
+  color:#e4f1f8; background:#203749; font-size:17px; line-height:1.18; }
+#handsKeys .picked { color:#062420; background:#78f3d9; font-weight:600; }
+#handsKeys button:hover { box-shadow:inset 0 0 0 2px #c5f6ef; }
+#handsHint { color:#a5c4d6; margin-top:16px; text-align:center; font-size:15px; }
+#holdCue { position:fixed; z-index:6; bottom:4%; left:50%; transform:translateX(-50%); pointer-events:none;
+  background:#05151f; color:#cffff6; font-size:18px; padding:12px 24px; border:1px solid #3c726f;
+  border-radius:12px; overflow:hidden; white-space:nowrap; box-shadow:0 4px 25px rgba(0,0,0,.4); }
+#holdMeter { position:absolute; bottom:0; left:0; height:4px; background:#7ff6db; }
+@media(max-height:430px), (max-width:740px) {
+  #handsBox { padding:12px 15px; }
+  #handsBox .row { margin-bottom:6px; }
+  #handsTitle { font-size:19px; }
+  #handsKeys button { min-height:43px; font-size:15px; }
+  #handsDetail,#handsHint { font-size:14px; }
+  #handsHint { margin-top:10px; }
+  #waveBar { min-height:44px; padding:0 10px; }
+  #waveBar strong { font-size:15px; }
+  #waveBar span { font-size:12px; }
+}
+@media(max-width:520px) {
+  #handsKeys button { width:calc(50% - 8px); }
+  #waveBar span { display:none; }
+}
 </style>
 </head>
 <body>
@@ -388,6 +431,13 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
     </button>
   </section>
 </section>
+<button id="waveBar" type="button">
+  <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <path d="M8 16V9a1.6 1.6 0 0 1 3.2 0v5-8a1.6 1.6 0 0 1 3.2 0v8-7a1.6 1.6 0 0 1 3.2 0v8-5a1.6 1.6 0 0 1 3.2 0v8c0 8-9 10-13 4l-4-6c-1.6-2.3.8-4 2.4-2.3L8 16Z"/>
+    <path d="M3 9Q3 5 6 3M22 4Q25 6 25 10"/>
+  </svg>
+  <strong>Wave for controls</strong><span id="waveStatus">Near the earpiece</span>
+</button>
 <form id="form">
   <span class="prompt" aria-hidden="true">›</span>
   <input id="command" aria-label="Command or note" type="text" maxlength="500" autocomplete="off" placeholder="Type a command or note…">
@@ -401,6 +451,15 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
 </footer>
 <div id="storage" role="alert" hidden>Storage unavailable. Changes may be lost when you close Aatmn.</div>
 </main>
+<section id="handsMenu" hidden role="dialog" aria-modal="true" aria-labelledby="handsTitle">
+  <div id="handsBox">
+    <div class="row"><h2 id="handsTitle"></h2><button class="bare" id="handsBack">Back</button></div>
+    <p id="handsDetail"></p>
+    <div id="handsKeys"></div>
+    <div id="handsHint">Wave to move · Hold 1 s to choose · Hold 2.5 s to go back</div>
+  </div>
+</section>
+<div id="holdCue" hidden><span id="holdText"></span><i id="holdMeter"></i></div>
 <section id="flight" role="dialog" aria-modal="true" aria-label="Aatmn space flight" hidden>
   <canvas id="sky" tabindex="-1" aria-label="Click to barrel roll"></canvas>
   <div id="flightBar" class="row"><strong>AATMN</strong><span>ORBIT 03</span><button id="land">Return ×</button></div>
@@ -433,7 +492,7 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
         <label><input id="auto" type="checkbox">Open when connected to power</label>
         <p>Also opens after a restart on power. The display stays awake while Aatmn is visible and plugged in.</p>
         <label><input id="gesture" type="checkbox">Hand controls</label>
-        <p id="sensorHint">Cover the sensor near the earpiece, then release. A quick pass opens or closes notes. Hold for 1–3 seconds to start, pause or resume a timer.</p>
+        <p id="sensorHint">Cover the earpiece sensor and release. Wave to open controls or move. Hold for 1 second to choose, or 2.5 seconds to go back.</p>
       </div>
       <p id="help">Try “Focus for 40 minutes”, “Next check the figures”, “Remember to send the draft”, “Where was I?” or “Find draft”.</p>
       <p id="voiceHelp"></p>
@@ -483,7 +542,7 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
   }
 
   function hint() {
-    if (phone && byId('gesture').checked) return 'Quick pass for notes · Hold 1–3s for the timer';
+    if (handsOn()) return 'Wave to move · Hold 1 s to choose · Hold 2.5 s for Back';
     return 'Try “Focus for 20 minutes” or “Find draft”';
   }
 
@@ -506,6 +565,7 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
   }
 
   window.closeDeskPanel = function () {
+    if (handMenu) { handBack(); return true; }
     if (flight) { land(); return true; }
     if (!panel) {
       if (screen === 'lab' || screen === 'clipboard') { switchTo('companion'); return true; }
@@ -521,6 +581,14 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
     if (event.target === this) window.closeDeskPanel();
   };
   document.onkeydown = function (event) {
+    if (handMenu) {
+      if (event.keyCode === 27) handBack();
+      else if (event.keyCode === 13 || event.keyCode === 32) selectHand();
+      else if (event.keyCode === 9 || event.keyCode === 39) moveHand();
+      else return;
+      event.preventDefault();
+      return;
+    }
     if (flight && event.keyCode === 9) { event.preventDefault(); byId('land').focus(); return; }
     if (flight && event.keyCode === 32 && document.activeElement !== byId('land')) {
       event.preventDefault(); barrelRoll(); return;
@@ -855,7 +923,7 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
     } else if (search) {
       openNotes(search[1]);
     } else {
-      say('Use Save note for free text. Open settings for commands.');
+      say(handsOn() ? 'Wave to choose what to do with this text.' : 'Use Save note for free text. Open settings for commands.');
       return false;
     }
     return true;
@@ -869,8 +937,14 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
   };
 
   function finishVoice(text) {
+    var done = speechResult;
+    speechResult = null;
     listening = false;
     byId('voice').disabled = false;
+    if (done) {
+      done((text || '').trim().slice(0,500));
+      return;
+    }
     if (text) {
       input.value = text.slice(0, 500);
       say('Review the text, then choose Run or Save note.');
@@ -883,7 +957,7 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
   byId('voice').hidden = !hasVoice;
   byId('voiceHelp').textContent = hasVoice ?
     'Speak uses your device’s speech service. It may send audio online.' :
-    'Voice unavailable. Try keyboard dictation if available.';
+    'No speech recognizer found. Use hand controls to choose actions and spell text.';
   byId('voice').onclick = function () {
     if (input.value.trim()) {
       say('Save or clear the current text before speaking.');
@@ -933,6 +1007,9 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
       byId('checkNow').disabled = update[0] === 'busy';
       byId('install').hidden = update[0] !== 'install';
       byId('controls').className = update[0] === 'install' ? 'bare available' : 'bare';
+      if (handMenu && handMenu.settings) {
+        byId('handsDetail').textContent=update[1]+' · '+detail+'\n'+byId('trend').textContent;
+      }
       return;
     }
     if (type === 'sensors') return receiveSensors(value);
@@ -954,20 +1031,15 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
       finishVoice(value);
     } else if (type === 'sensorError') {
       byId('gesture').checked = false;
+      hideHand();
+      refreshHands();
       byId('sensorHint').textContent = 'The proximity sensor could not start.';
     } else if (type === 'cover' && flight) {
       if (!flight.covered) barrelRoll();
       flight.covered=false;
-    } else if (type === 'cover' && Date.now()>ignoreCoverUntil && (screen === 'desk' || screen === 'companion') && byId('gesture').checked && !listening) {
-      if (panel === 'settings') {
-        byId('sensorHint').textContent = Number(value) < 1000 ?
-          'Quick pass detected. Outside settings this toggles the notebook.' :
-          'Hold detected. Outside settings this starts, pauses or resumes the timer.';
-      } else if (panel === 'notes' && Number(value) < 1000) {
-        window.closeDeskPanel();
-      } else if (!panel && !input.value && document.activeElement !== input) {
-        if (Number(value) < 1000) openNotes(); else toggle();
-      }
+    } else if (type === 'cover' && screen !== 'lab') {
+      clearHold();
+      handEvent(Number(value));
     }
   };
 
@@ -989,6 +1061,9 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
     byId('gesture').checked = phone.gestures();
     byId('gesture').onchange = function () {
       phone.setGestures(this.checked);
+      refreshHands();
+      selectSensors();
+      resizeViews();
       say(hint());
     };
   }
@@ -1004,6 +1079,7 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
 
   var queuedLabel = '';
   function updateBlocker() {
+    if (handMenu || holdStart) return 'Waiting for hand controls to close.';
     if (flight) return 'Waiting for Aatmn to land.';
     if (state.endsAt || state.paused) return 'Waiting for the timer to end.';
     if (clipActive) return 'Waiting for clipboard sharing to end.';
@@ -1069,7 +1145,7 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
     });
     near = false;
     darkSince = 0;
-    if (phone && phone.selectScreen) phone.selectScreen(name);
+    selectSensors();
     if (name === 'clipboard') {
       byId('clipboardTab').className = '';
       refreshClip();
@@ -1601,7 +1677,7 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
   function animate(timestamp) {
     if (screen !== 'companion' || document.hidden) return;
     var interval = flight ? 38 : moodAt(Date.now()) === 'sleep' ? 150 : 50;
-    if (!panel && timestamp-lastFrame >= interval) {
+    if (!panel && !handMenu && timestamp-lastFrame >= interval) {
       lastFrame = timestamp;
       if (flight) {
         try { drawFlight(timestamp); }
@@ -1665,6 +1741,7 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
 
   function receiveSensors(packet) {
     var raw = packet.split(',').map(function (v) { return v === '' ? null : Number(v); });
+    if (handsOn() && !flight && raw[1] !== null) watchHand(raw[1] === 1);
     if (screen === 'companion') {
       if (flight) {
         if (!near && raw[1] === 1) {
@@ -1870,9 +1947,333 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
     byId('clipHow').textContent = 'Open Clipboard in the installed Xperia app. Start a session there, then visit the address it shows in this browser.';
   }
 
+  // A single proximity sensor is a switch, not a directional tracker. Act on release.
+  var handMenu, handTimeout, holdStart=0, handArmed=false, speechResult=null;
+  var holdChoose=1000, holdBack=2400;
+  function handsOn() { return phone && byId('gesture').checked && !byId('gesture').disabled; }
+
+  function setupDock() {
+    if (!phone) return;
+    if (!state.dockReady && byId('storage').hidden) {
+      // Migrate once. Later choices in settings survive reloads.
+      byId('auto').checked = true;
+      phone.setOpenOnPower(true);
+      if (phone.hasProximity()) {
+        byId('gesture').checked = true;
+        phone.setGestures(true);
+      }
+      state.dockReady = true;
+      persist();
+    }
+    refreshHands();
+  }
+  function refreshHands() {
+    document.querySelector('main').className = handsOn() ? 'hands' : '';
+    byId('waveStatus').textContent = hasVoice ? 'Near the earpiece · Voice available' : 'Near the earpiece · Gestures only';
+    clearHold();
+  }
+  function clearHold() {
+    holdStart=0;
+    byId('holdCue').hidden=true;
+  }
+  function selectSensors() {
+    clearHold();
+    handArmed=false;
+    // The existing APK's companion profile reports both cover durations and live proximity.
+    // The lab needs its full sensor set, so there we time its 125 ms samples instead.
+    if (phone && phone.selectScreen) phone.selectScreen(handsOn() && screen!=='lab' ? 'companion' : screen);
+  }
+  function watchHand(covered) {
+    var now=Date.now();
+    if (!covered) {
+      var duration = holdStart ? now-holdStart : 0;
+      handArmed=true;
+      clearHold();
+      if (duration && screen==='lab') handEvent(duration);
+      return;
+    }
+    if (!handArmed || listening || document.hidden || now<ignoreCoverUntil) return;
+    if (!holdStart) holdStart=now;
+    var age=now-holdStart;
+    if (age<150) return;
+    byId('holdCue').hidden=false;
+    byId('holdMeter').style.width=Math.min(100,age/holdBack*100)+'%';
+    byId('holdText').textContent=age>3500 ? 'Too long · try again' :
+      age>=holdBack ? 'Release to go back' : !handMenu ? 'Release for controls' :
+      age>=holdChoose ? 'Release to choose' : 'Keep holding to choose';
+  }
+  document.addEventListener('visibilitychange',function () {
+    handArmed=false;
+    clearHold();
+  });
+  function handEvent(ms) {
+    if (!handsOn() || flight || listening || document.hidden || Date.now()<ignoreCoverUntil ||
+        !(ms>=100 && ms<=3500)) return;
+    delayUpdate();
+    if (ms>=holdBack) { handBack(); return; }
+    if (!handMenu) {
+      if (panel) { window.closeDeskPanel(); return; }
+      openHands();
+    } else if (ms<holdChoose) moveHand();
+    else selectHand();
+  }
+  function handBack() {
+    var previous=handMenu && handMenu.back;
+    if (handMenu) {
+      hideHand();
+      if (previous) previous();
+    } else if (panel) window.closeDeskPanel();
+    else if (screen!=='companion') switchTo('companion');
+  }
+  function hideHand() {
+    clearTimeout(handTimeout);
+    handMenu=null;
+    byId('handsMenu').hidden=true;
+  }
+  function handIdle() {
+    clearTimeout(handTimeout);
+    if (!handMenu || handMenu.editing) return;
+    handTimeout=setTimeout(function () {
+      if (holdStart) handIdle(); else hideHand();
+    },25000);
+  }
+  function moveHand() {
+    var buttons=byId('handsKeys').children;
+    buttons[handMenu.at].className='';
+    handMenu.at=(handMenu.at+1)%buttons.length;
+    buttons[handMenu.at].className='picked';
+    handIdle();
+  }
+  function selectHand() {
+    var action=handMenu.items[handMenu.at][1];
+    hideHand();
+    action();
+  }
+  function menu(title,items,detail,back,editing) {
+    handMenu={items:items,at:0,back:back,editing:editing};
+    byId('handsTitle').textContent=title;
+    byId('handsDetail').textContent=detail || '';
+    byId('handsDetail').hidden=!detail;
+    byId('handsMenu').hidden=false;
+    byId('handsBox').scrollTop=0;
+    var keys=byId('handsKeys');
+    keys.textContent='';
+    items.forEach(function (item,index) {
+      var button=document.createElement('button');
+      button.textContent=item[0];
+      if (!index) button.className='picked';
+      button.onclick=function () { handMenu.at=index; selectHand(); };
+      keys.appendChild(button);
+    });
+    handIdle();
+  }
+  byId('handsBack').onclick=handBack;
+  byId('waveBar').onclick=function () { if (!listening) openHands(); };
+
+  function confirmHand(text,proceed,back) {
+    menu('Confirm', [['Cancel',back],['Confirm',proceed]],text,back);
+  }
+  function view(name) { return function () { switchTo(name); }; }
+  function push(id) { return function () { byId(id).click(); }; }
+  function openHands() {
+    var items=[];
+    if (hasVoice && !clipActive) items.push(['Speak',voiceCommand]);
+    if (screen==='lab') {
+      items.push(['Next sensor',push('channel'+((selected+1)%channels.length))],
+        [frozen?'Go live':'Freeze',push('freeze')],['Reset graph',push('resetPlot')]);
+    } else if (screen==='clipboard') {
+      items.push([clipActive?'Session actions':'Start sharing',sharingMenu]);
+    } else {
+      items.push(['Timer',timerMenu],['Launch Orbit',launch],['Notebook',notebook],['Next step',stepMenu]);
+    }
+    if (screen!=='companion') items.push(['Companion',view('companion')]);
+    if (screen!=='desk') items.push(['Desk',view('desk')]);
+    if (screen!=='lab') items.push(['Sensor lab',view('lab')]);
+    if (screen!=='clipboard') items.push(['Clipboard',view('clipboard')]);
+    items.push(['Settings',dockSettings]);
+    menu('Hand controls',items,hasVoice && !clipActive ?
+      'Speak opens Android speech recognition. It may send audio online.' :
+      clipActive ? 'Voice pauses during clipboard sharing.' : 'Use the sensor beside the earpiece.');
+  }
+  function dockSettings() {
+    var items=[];
+    if (phone.checkUpdates) items.push(['Check now',function () { dockSettings(); phone.checkUpdates(); }]);
+    items.push([byId('auto').checked?'Disable auto-open':'Enable auto-open',function () {
+      byId('auto').click(); dockSettings();
+    }]);
+    if (!byId('install').hidden) items.push(['App update',function () {
+      confirmHand('Android will need you to confirm installation. Connect the setup mouse first.',
+        push('install'),dockSettings);
+    }]);
+    items.push(['Close',hideHand]);
+    menu('Dock settings',items,byId('buildLabel').textContent+' · '+byId('updateMessage').textContent+
+      '\n'+byId('trend').textContent,openHands);
+    handMenu.settings=true;
+  }
+  function timerMenu() {
+    var items=[];
+    if (state.endsAt || state.paused) {
+      var running=state.endsAt, paused=state.paused;
+      items.push([running?'Pause':'Resume',function () {
+        if (state.endsAt===running && state.paused===paused) toggle();
+      }],['End timer',function () { confirmHand('End this timer?',stop,timerMenu); }]);
+    } else {
+      [25,5,15,45,50].forEach(function (n) {
+        items.push([n+' min focus',function () { start(n,'Focus'); }]);
+      });
+      items.push(['5 min break',function () { start(5,'Break'); }]);
+    }
+    menu('Timer',items,'',openHands);
+  }
+  function sharingMenu() {
+    if (!clipActive) {
+      confirmHand('Start a 15-minute session on trusted Wi-Fi? Text travels unencrypted.',push('share'),openHands);
+      return;
+    }
+    var items=[['Stop sharing',push('disconnect')]];
+    if (shared) {
+      items.push(['Copy',push('copyClip')],['Save note',push('noteClip')],['Scroll text',function () {
+        var box=byId('incoming');
+        box.scrollTop=box.scrollTop+box.clientHeight>=box.scrollHeight ? 0 : box.scrollTop+box.clientHeight-16;
+      }],['Clear text',function () { confirmHand('Clear the shared text?',push('clearClip'),sharingMenu); }]);
+    }
+    items.push(['Send clipboard',function () {
+      confirmHand('Send the phone clipboard to all paired browsers?',push('pushClip'),sharingMenu);
+    }]);
+    menu('Clipboard',items,'',openHands);
+  }
+  // Three levels are enough to reach any letter with one sensor. Keep unfinished text
+  // on screen until the user saves or explicitly discards it.
+  function writeText(title,initial,save,back) {
+    var text=initial, capital=!text;
+    function leave() {
+      if (text===initial) back();
+      else menu('Discard changes?', [['Keep writing',keyboard],['Discard',back]],text,keyboard,true);
+    }
+    function append(value) {
+      text=(text+value).slice(0,500);
+      capital=false;
+      keyboard();
+    }
+    function choose(group) {
+      return function () {
+        var keys=group.split('').map(function (c) { return [c,function () { append(c); }]; });
+        keys.push(['Back',keyboard]);
+        menu(title,keys,text.slice(-64)+'▏',keyboard,true);
+      };
+    }
+    function extras() {
+      var items=[['0 – 4',choose('01234')],['5 – 9',choose('56789')],['. , ? !',choose('.,?!:;')],['@ / +',choose('@/+-_#&')],
+        [capital?'Lowercase':'Uppercase',function () { capital=!capital; keyboard(); }]];
+      if (hasVoice && !clipActive) items.push(['Dictate',function () {
+        askVoice(function (v) { if (v) append((text?' ':'')+v); else keyboard(); });
+      }]);
+      items.push(['Back',keyboard]);
+      menu('More keys',items,text.slice(-64)+'▏',keyboard,true);
+    }
+    function keyboard() {
+      var keys=[];
+      ['abcdef','ghijkl','mnopqrs','tuvwxyz'].forEach(function (letters) {
+        if (capital) letters=letters.toUpperCase();
+        keys.push([letters.charAt(0)+' – '+letters.slice(-1),choose(letters)]);
+      });
+      keys.push(['Space',function () { append(' '); }],['Backspace',function () {
+        text=text.slice(0,-1); capital=!text; keyboard();
+      }],['More keys',extras]);
+      if (text.trim()) keys.push([title==='Find notes'?'Find':'Save',function () { save(text.trim()); }]);
+      keys.push(['Cancel',leave]);
+      menu(title,keys,text.slice(-64)+'▏',leave,true);
+    }
+    keyboard();
+  }
+  function pageText(text,page,items,go) {
+    var pages=Math.ceil(text.length/90);
+    if (pages>1) items.unshift(['Read more',function () { go((page+1)%pages); }]);
+    return text.slice(page*90,page*90+90).replace(/\s+/g,' ')+(pages>1?'  ·  '+(page+1)+'/'+pages:'');
+  }
+  function stepMenu(page) {
+    var items=[[state.step?'Edit step':'Set step',function () {
+      writeText('Next step',state.step,setStep,stepMenu);
+    }]];
+    if (state.step) items.push(['Mark done',push('done')]);
+    menu('Next step',items,pageText(state.step || 'No next step yet.',page || 0,items,stepMenu),openHands);
+  }
+  function notebook() { readNotes('',0,0); }
+  function readNotes(query,at,page) {
+    var found=[];
+    state.notes.forEach(function (text,index) {
+      if (text.toLowerCase().indexOf(query.toLowerCase())!==-1) found.push(index);
+    });
+    function again() { readNotes(query,at,page); }
+    var items=[['New note',function () { writeText('New note','',remember,again); }]];
+    var index=found[at], note=state.notes[index], title='Notebook';
+    var detail=query?'No matches.':'No notes yet.';
+    if (found.length) {
+      title+=' · '+(at+1)+' / '+found.length;
+      if (found.length>1) {
+        items.push(['Next note',function () { readNotes(query,(at+1)%found.length,0); }],
+          ['Previous',function () { readNotes(query,(at+found.length-1)%found.length,0); }]);
+      }
+      detail=pageText(note,page,items,function (p) { readNotes(query,at,p); });
+      items.push(['Set as step',function () {
+        if (state.step) confirmHand('Replace the current next step?',function () { setStep(note); },again);
+        else setStep(note);
+      }]);
+      if (exchange) items.push(['Copy',function () { exchange.copy(note); say('Note copied.'); }]);
+      items.push(['Delete',function () {
+        confirmHand('Delete this note? '+note.slice(0,56),function () {
+          state.notes.splice(index,1); persist(); updateDesk(); notebook();
+        },again);
+      }]);
+    }
+    items.push(['Search',function () {
+      writeText('Find notes',query,function (q) { readNotes(q,0,0); },again);
+    }]);
+    if (query) items.push(['All notes',notebook]);
+    menu(title,items,detail,openHands);
+  }
+
+  function askVoice(done) {
+    // The Android recognizer takes foreground focus, which would end an active exchange.
+    if (!hasVoice || listening || clipActive || input.value.trim()) { openHands(); return; }
+    speechResult=done;
+    byId('voice').click();
+  }
+  function voiceCommand() {
+    askVoice(function (text) {
+      if (!text) {
+        menu('No speech received',[['Try again',voiceCommand],['Hand controls',openHands]],'',openHands);
+        return;
+      }
+      var words=text.replace(/^(?:hey\s+)?(?:aatmn|jarvis)[\s,]+/i,'').replace(/[.!?]+$/,'').trim();
+      var command=words.toLowerCase();
+      if (/^(home|companion|go home)$/.test(command)) return switchTo('companion');
+      if (/^(desk|show desk)$/.test(command)) return switchTo('desk');
+      if (/^(sensors|sensor lab|show sensors)$/.test(command)) return switchTo('lab');
+      if (/^(clipboard|open clipboard)$/.test(command)) return switchTo('clipboard');
+      if (/^(notebook|notes|show notes|open notes)$/.test(command)) return notebook();
+      if (/^find .+/.test(command)) return readNotes(words.slice(5),0,0);
+      if (/^(settings|desk settings)$/.test(command)) return dockSettings();
+      if (/^(next step|where was i)$/.test(command)) return stepMenu();
+      if (/^(stop|cancel)( the)? timer$/.test(command)) return confirmHand('End this timer?',stop,openHands);
+      if ((state.endsAt || state.paused) && /^(start |set |timer|focus|break)/.test(command)) {
+        return confirmHand('Replace the current timer with “'+words+'”?',function () { run(words); },openHands);
+      }
+      if (state.step && /^next[ ,:]/.test(command)) {
+        return confirmHand('Replace the current step with “'+words+'”?',function () { run(words); },openHands);
+      }
+      if (!run(words)) {
+        menu('Heard',[['Try again',voiceCommand],['Save note',function () { remember(text); }],
+          ['Cancel',openHands]],text,openHands);
+      }
+    });
+  }
+
+
   views.forEach(function (name) {
     byId(name+'Tab').onclick = function () { switchTo(name); };
   });
+  setupDock();
   switchTo(state.endsAt || state.paused ? 'desk' : 'companion');
 
   window.onresize = resizeViews;

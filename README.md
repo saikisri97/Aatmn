@@ -7,7 +7,17 @@ Aatmn is a dock app for the Sony Xperia Z Ultra C6802 running Android 5.1.1. It 
 1. Copy the [signed Aatmn APK](https://github.com/saikisri97/Aatmn/releases/latest/download/Aatmn.apk) to the phone’s Downloads folder or a microSD card. If the USB port is in use, reconnect the OTG mouse after the transfer.
 2. Open the APK in the phone’s file manager. If prompted, enable **Settings → Security → Unknown sources** for the installation, then restore its previous setting.
 3. Choose **Update** if Jarvis Desk or Jarvis OS is already installed. Aatmn uses the same package and signing certificate. Uninstalling clears saved data. Browser notes live in separate storage.
-4. Launch Aatmn once. The top-right sliders offer optional hand controls and automatic opening when connected to power. Any charger can trigger it. It also requests a launch after reboot on external power. You may need to unlock the phone first.
+4. Launch Aatmn once on Wi-Fi. Dashboard 4 enables hand controls if the phone has a proximity sensor and turns on opening when connected to power. Any charger can trigger it. It also requests a launch after reboot on external power. You may need to unlock the phone first. The top-right sliders let you change these defaults.
+
+## Use Aatmn without a mouse
+
+When **Wave for controls** appears, uncover the sensor beside the earpiece, then pass a hand close to it. Each short pass advances the highlight. Cover it for about 1–2 seconds and release to choose. Hold for about 2.5–3 seconds and release to go back. Watch the release cue. Covers longer than 3.5 seconds are ignored. Menus close after 25 seconds of inactivity unless you are editing text.
+
+Try **Timer → 5 min focus** or **Launch Orbit**. The menu changes in Sensor lab and Clipboard to expose their controls. During Orbit a pass triggers a roll and the companion lands automatically.
+
+If Android offers speech recognition, choose **Speak** and say “Focus for 20 minutes”, “Remember to buy oats”, “Show notes”, “Sensor lab” or “Launch”. The recognizer may send audio online. It opens only on request. Voice is unavailable during a sharing session because switching apps stops sharing. Without speech, use **Notebook → New note** or **Next step** to choose a letter group, then a letter. **More keys** has numbers, punctuation and case. Choose **Save** when done.
+
+Keep the OTG mouse for setup, system permission dialogs and Android installations. The dashboard can’t unlock Android or dismiss a system prompt.
 
 ## Try the four views
 
@@ -17,7 +27,7 @@ Aatmn is a dock app for the Sony Xperia Z Ultra C6802 running Android 5.1.1. It 
 - **Sensor lab** graphs vibration, light, proximity, magnetic field, angular speed and acceleration. Vibration shows the largest change between accelerometer samples in each display interval. Click a channel to see its trace. Freeze a reading to inspect it or reset the history. A dash means no reading yet. These short histories stay in memory.
 - **Clipboard** shares text, links and code snippets, up to 64 KiB, with a browser on the same private Wi-Fi. Follow the pairing steps below.
 
-While plugged in, the dashboard keeps the display awake. Compare the starting and current battery percentages in settings after 15–30 minutes with the mouse connected. In Companion or Desk, enable **Hand controls** and cover the proximity sensor near the earpiece, then release. Settings shows the detected gesture. Outside settings, a quick pass opens or closes the notebook. Hold for 1–3 seconds and release to start, pause or resume the timer.
+While plugged in, the dashboard keeps the display awake. Compare the starting and current battery percentages in settings after 15–30 minutes to check how well the dock supplies power.
 
 ## Pair a browser
 
