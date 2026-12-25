@@ -107,16 +107,16 @@ assert.match(await p.textContent('#calendarConnection'),/No calendars synced/);
 await p.evaluate(()=>{
   const now=Date.now();
   deskEvent('calendar',JSON.stringify({events:[
-    {title:'Planning',begin:now+8*60000,end:now+38*60000,allDay:false},
+    {title:'Planning',begin:now-38*60000,end:now-8*60000,allDay:false},
     {title:'Review',begin:now+60*60000,end:now+90*60000,allDay:false}
   ]}));
 });
 await expectVisible('#todayView');
-assert.equal(await p.textContent('.todayCard strong'),'Planning');
+assert.deepEqual(await p.locator('.todayCard strong').allTextContents(),['Planning','Review']);
 await p.evaluate(()=>deskEvent('cover','350'));
-assert.equal(await p.textContent('.todayCard strong'),'Review');
+assert.deepEqual(await p.locator('.todayCard strong').allTextContents(),['Planning','Review']);
 await p.evaluate(()=>deskEvent('cover','350'));
-assert.equal(await p.textContent('.todayCard strong'),'Planning');
+assert.deepEqual(await p.locator('.todayCard strong').allTextContents(),['Planning','Review']);
 await p.evaluate(()=>deskEvent('cover','2800'));
 assert.equal(await p.getAttribute('main','data-mode'),'companion');
 assert((await state()).dockReady);assert.deepEqual((await state()).notes,['Test note']);

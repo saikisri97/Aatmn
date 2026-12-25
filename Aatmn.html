@@ -319,8 +319,8 @@ main[data-mode="today"] { padding:2vh 3%; min-height:0; }
 .boardAgenda h2 { font-size:22px; color:#e4e0ea; margin:0 0 7px; }
 .boardAgenda #todayDate { font-size:12px; color:#aab1bf; }
 .boardAgenda #todayStatus { font-size:13px; line-height:1.5; color:#adb4c6; }
-.boardAgenda .todayCard { padding:14px 0; background:none; border:0; border-top:1px solid #353541; border-radius:0; }
-.boardAgenda .todayCard strong { font-size:24px; line-height:1.35; }
+.boardAgenda .todayCard { margin:0; padding:8px 0; background:none; border:0; border-top:1px solid #353541; border-radius:0; }
+.boardAgenda .todayCard strong { font-size:18px; line-height:1.25; }
 .boardAgenda .todayCard span { font-size:13px; color:#afa6c7; }
 #calendarSetup button { min-height:36px; font-size:12px; padding:0 9px; margin:3px 4px 3px 0; background:#282735; }
 #calendarHelp { font-size:12px; line-height:1.5; color:#969baa; }
@@ -1631,22 +1631,24 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     resizeViews();
   }
 
-  function renderToday() {
+  function renderToday(followCard) {
     var box=byId('todayCards');
     if (!box || mode!=='today') return;
     todayRendered=Date.now();
     byId('todayDate').textContent=new Date().toDateString();
+    var agenda=box.parentNode, scrollTop=agenda.scrollTop;
     box.textContent='';
     var events=calendarData && calendarData.events || [];
-    var cards=events.filter(function (event) { return event.end>Date.now(); })
-      .map(function (event) {
-        return {title:event.title||'Untitled event', detail:event.allDay?'All day':
-          new Date(event.begin).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})};
-      });
+    var cards=events.map(function (event) {
+      var timeOptions={hour:'2-digit',minute:'2-digit'};
+      return {title:event.title||'Untitled event', detail:event.allDay?'All day':
+        new Date(event.begin).toLocaleTimeString([], timeOptions)+' – '+
+        new Date(event.end).toLocaleTimeString([], timeOptions)};
+    });
     if (state.step) cards.push({title:state.step, detail:'Aatmn next step'});
     var status=calendarData && calendarData.error ? calendarData.error :
       !calendarData ? 'Reading synced calendars…' :
-      events.length ? cards.length+' items ahead' :
+      events.length ? events.length+' events today' :
       'No events on the device today. Check Android account Calendar sync.';
     if(calendarData && !calendarData.error && calendarData.calendars===0)
       status=calendarData.googleSyncAvailable ? 'No calendars synced on this phone.' :
@@ -1662,12 +1664,19 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
       'Android Settings → Add account → Google. Then enable Calendar sync and choose Sync now.';
     if (!cards.length) return;
     todayIndex=(todayIndex+cards.length)%cards.length;
-    var card=document.createElement('div');
-    card.className='todayCard';
-    var label=document.createElement('strong'), detail=document.createElement('span');
-    label.textContent=cards[todayIndex].title;
-    detail.textContent=cards[todayIndex].detail+' · '+(todayIndex+1)+' of '+cards.length;
-    card.appendChild(label);card.appendChild(detail);box.appendChild(card);
+    cards.forEach(function (entry) {
+      var card=document.createElement('div');
+      card.className='todayCard';
+      var label=document.createElement('strong'), detail=document.createElement('span');
+      label.textContent=entry.title;
+      detail.textContent=entry.detail;
+      card.appendChild(label);
+      card.appendChild(detail);
+      box.appendChild(card);
+    });
+    agenda.scrollTop=followCard ?
+      agenda.scrollTop+box.children[todayIndex].getBoundingClientRect().top-agenda.getBoundingClientRect().top :
+      scrollTop;
   }
   byId('todayView').onclick=function () {
     if (!handMenu && !picker && !panel) openHands();
@@ -2883,7 +2892,7 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     delayUpdate();
     if (screen==='today' && !picker && !handMenu && !panel) {
       if (ms>=holdBack) { switchTo('companion'); return; }
-      if (ms<holdChoose) { todayIndex++; renderToday(); return; }
+      if (ms<holdChoose) { todayIndex++; renderToday(true); return; }
       openHands(); return;
     }
     if (picker) {
@@ -2962,8 +2971,8 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     var items=[];
     if (hasVoice && !clipActive) items.push(['Speak',voiceCommand]);
     if (screen==='today') {
-      items.push(['Next card',function () { todayIndex++; renderToday(); }],
-        ['Previous card',function () { todayIndex--; renderToday(); }],
+      items.push(['Next card',function () { todayIndex++; renderToday(true); }],
+        ['Previous card',function () { todayIndex--; renderToday(true); }],
         ['Refresh calendar',function () { if (phone && phone.refreshCalendar) phone.refreshCalendar(); }]);
       if(phone && phone.refreshWeather) items.push(['Refresh weather',function () { phone.refreshWeather(); }]);
       if(phone && phone.openCalendarAccounts) items.push(['Account settings',function () { phone.openCalendarAccounts(); }]);
