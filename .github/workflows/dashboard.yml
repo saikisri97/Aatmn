@@ -1,0 +1,25 @@
+name: Check signed dashboard
+on:
+  push:
+    branches: [main]
+    paths:
+      - Aatmn.html
+      - android/clipboard.html
+      - android/AndroidManifest.xml
+      - android/Update*.java
+      - android/tools/**
+      - android/publish-dashboard.sh
+      - release/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash android/publish-dashboard.sh verify

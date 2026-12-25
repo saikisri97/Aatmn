@@ -7,7 +7,6 @@ import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.webkit.JavascriptInterface;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetAddress;
@@ -19,6 +18,11 @@ public final class WirelessClipboard {
     private ClipSession session;
     private int boundIp;
     private boolean foreground;
+    private byte[] updatedPage;
+
+    synchronized void setPage(byte[] html) {
+        updatedPage = html;
+    }
 
     WirelessClipboard(Context context) {
         this.context = context;
@@ -43,14 +47,16 @@ public final class WirelessClipboard {
         if (boundIp == 0) return "Connect the Xperia to your home Wi-Fi first.";
         byte[] address = new byte[4];
         for (int i = 0; i < 4; i++) address[i] = (byte) (boundIp >>> (8 * i));
-        try (InputStream source = context.getAssets().open("clipboard.html")) {
+        try {
             InetAddress local = InetAddress.getByAddress(address);
             if (!local.isSiteLocalAddress()) return "Connect to private Wi-Fi with an IPv4 address.";
-            ByteArrayOutputStream page = new ByteArrayOutputStream();
-            byte[] buffer = new byte[4096];
-            int count;
-            while ((count = source.read(buffer)) != -1) page.write(buffer, 0, count);
-            session = new ClipSession(local, page.toByteArray());
+            byte[] page = updatedPage;
+            if (page == null) {
+                try (InputStream source = context.getAssets().open("clipboard.html")) {
+                    page = UpdateBundle.read(source, UpdateBundle.MAX_BYTES);
+                }
+            }
+            session = new ClipSession(local, page);
             new Thread(session, "Aatmn clipboard").start();
             return "";
         } catch (IOException | SecurityException error) {

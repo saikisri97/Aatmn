@@ -21,7 +21,8 @@ jobs:
           if [[ ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]]; then
             sdkmanager 'build-tools;35.0.0'
           fi
-          bash android/check-apk.sh
+          bash android/check-apk.sh release/Aatmn.apk --native-only
+          bash android/publish-dashboard.sh verify
       - name: Attach the signed APK to this build
         env:
           GH_TOKEN: ${{ github.token }}
@@ -30,7 +31,7 @@ jobs:
           if ! gh release view "$tag" > /dev/null 2>&1; then
             gh release create "$tag" release/Aatmn.apk --target "$GITHUB_SHA" \
               --title "Aatmn · ${GITHUB_SHA:0:7}" \
-              --notes "Install Aatmn.apk as an update to keep your existing notes and timers."
+              --notes "Install Aatmn.apk over the current app to keep your notes and timers. Open Aatmn on Wi-Fi to receive signed dashboard updates automatically."
           else
             gh release upload "$tag" release/Aatmn.apk --clobber
           fi

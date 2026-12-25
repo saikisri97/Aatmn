@@ -30,6 +30,7 @@ public final class DeskActivity extends Activity {
     private WebView page;
     private DeskSensors sensors;
     private WirelessClipboard exchange;
+    private DeskUpdates updates;
     private String screen = "desk";
     private boolean ready, resumed;
     private String pendingVoice;
@@ -43,7 +44,7 @@ public final class DeskActivity extends Activity {
         page.setBackgroundColor(0xff081119);
         setContentView(page);
 
-        // Only the bundled page can call the Android bridge.
+        // Only bundled pages and snapshots signed by this app's certificate may use the bridge.
         WebSettings web = page.getSettings();
         web.setBlockNetworkLoads(true);
         web.setAllowContentAccess(false);
@@ -55,16 +56,18 @@ public final class DeskActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 return true;
             }
-            @Override public void onPageFinished(WebView view, String url) {
-                if (!DASHBOARD.equals(url)) return;
-                ready = true;
-                deliverSpeech();
-                reportBattery(registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
-            }
         });
         page.addJavascriptInterface(new DeskControls(), "Xperia");
         page.addJavascriptInterface(exchange, "Exchange");
-        page.loadUrl(DASHBOARD);
+        updates = new DeskUpdates(this, page);
+        updates.open();
+    }
+
+    void loadDashboard(UpdateBundle bundle) {
+        ready = false;
+        exchange.setPage(bundle == null ? null : bundle.clipboard);
+        if (bundle == null) page.loadUrl(DASHBOARD);
+        else page.loadDataWithBaseURL(DASHBOARD, bundle.html, "text/html", "UTF-8", DASHBOARD);
     }
 
     void emit(String event, String value) {
@@ -100,12 +103,14 @@ public final class DeskActivity extends Activity {
         resumed = true;
         exchange.setForeground(true);
         page.onResume();
+        updates.resume();
         registerReceiver(battery, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         updateSensor();
     }
 
     @Override protected void onPause() {
         resumed = false;
+        updates.pause();
         exchange.setForeground(false);
         updateSensor();
         unregisterReceiver(battery);
@@ -115,6 +120,7 @@ public final class DeskActivity extends Activity {
 
     @Override protected void onDestroy() {
         ready = false;
+        updates.close();
         page.removeJavascriptInterface("Xperia");
         page.removeJavascriptInterface("Exchange");
         page.destroy();
@@ -161,6 +167,22 @@ public final class DeskActivity extends Activity {
     }
 
     public final class DeskControls {
+        @JavascriptInterface public void dashboardReady() {
+            runOnUiThread(() -> {
+                if (isDestroyed() || ready) return;
+                ready = true;
+                page.clearHistory();
+                updates.loaded();
+                deliverSpeech();
+                reportBattery(registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
+            });
+        }
+        @JavascriptInterface public void checkUpdates() {
+            runOnUiThread(() -> updates.check(true));
+        }
+        @JavascriptInterface public void installUpdate() {
+            runOnUiThread(() -> updates.install());
+        }
         @JavascriptInterface public String readState() {
             return settings.getString("state", "");
         }

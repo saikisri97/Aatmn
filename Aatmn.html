@@ -42,6 +42,11 @@ header { min-height:56px; height:12vh; max-height:80px; border-bottom:1px solid 
 #power.live:before { content:""; display:inline-block; width:7px; height:7px; margin-right:8px; border-radius:50%; background:#67e7d0; }
 #fullscreen { font-size:15px; }
 #controls { margin-right:-8px; min-width:44px; }
+#controls.available { position:relative; }
+#controls.available:after { content:""; position:absolute; width:8px; height:8px; border-radius:50%; top:4px; right:6px; background:#69e8d2; }
+#updateBox { border-bottom:1px solid #314858; padding-bottom:14px; margin-bottom:14px; }
+#updateBox strong { color:#69e8d2; }
+#updateBox p { margin:4px 0 10px; }
 .sliders { display:inline-block; width:20px; vertical-align:middle; }
 .sliders i { display:block; height:2px; margin:4px 0; background:#b9c9d6; }
 .sliders i:before { display:block; content:""; position:relative; top:-2px; left:4px; width:6px; height:6px; background:#b9c9d6; border-radius:50%; }
@@ -389,6 +394,12 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
       <button id="more" hidden>Show more</button>
     </div>
     <div id="settingsPanel" hidden>
+      <div id="updateBox" hidden>
+        <strong id="buildLabel">Automatic updates</strong>
+        <p id="updateMessage" role="status">Checks GitHub every five minutes on Wi-Fi.</p>
+        <button id="checkNow">Check now</button>
+        <button id="install" class="primary" hidden>Install app update</button>
+      </div>
       <div id="device" hidden>
         <div id="trend"></div>
         <label><input id="auto" type="checkbox">Open when connected to power</label>
@@ -868,6 +879,15 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
     byId('trend').textContent = 'On power for ' + age + ' min · ' + chargeStart.level + '% → ' + chargeStart.last + '%';
   }
   window.deskEvent = function (type, value) {
+    if (type === 'updates') {
+      var update = value.split('|');
+      byId('buildLabel').textContent = update[1];
+      byId('updateMessage').textContent = update[2];
+      byId('checkNow').disabled = update[0] === 'busy';
+      byId('install').hidden = update[0] !== 'install';
+      byId('controls').className = update[0] === 'install' ? 'bare available' : 'bare';
+      return;
+    }
     if (type === 'sensors') return receiveSensors(value);
     if (type === 'temperature') { batteryTemp = Number(value); return; }
     if (type === 'power') {
@@ -903,6 +923,11 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
 
   byId('controls').onclick = function () { show('settings', 'Desk settings'); };
   if (phone) {
+    if (phone.checkUpdates) {
+      byId('updateBox').hidden = false;
+      byId('checkNow').onclick = function () { phone.checkUpdates(); };
+      byId('install').onclick = function () { phone.installUpdate(); };
+    }
     byId('device').hidden = false;
     byId('auto').checked = phone.openOnPower();
     byId('auto').onchange = function () { phone.setOpenOnPower(this.checked); };
@@ -925,8 +950,17 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
   };
 
   function readyToUpdate() {
-    return !document.hidden && !panel && !state.endsAt && !state.paused && !input.value.trim() && !listening;
+    return !document.hidden && !panel && !state.endsAt && !state.paused && !input.value &&
+      !listening && !clipActive && screen !== 'lab' && byId('storage').hidden;
   }
+  var lastInput = Date.now();
+  function delayUpdate() { lastInput = Date.now(); }
+  ['mousedown','mousemove','keydown','touchstart','input'].forEach(function (name) {
+    document.addEventListener(name, delayUpdate, true);
+  });
+  window.aatmnCanUpdate = function () {
+    return readyToUpdate() && document.activeElement !== input && Date.now() - lastInput >= 10000;
+  };
   function checkForUpdate() {
     if (!readyToUpdate()) return;
     var request = new XMLHttpRequest();
@@ -1452,6 +1486,7 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
   tick();
   updateDesk();
   setInterval(tick, 1000);
+  if (phone && phone.dashboardReady) phone.dashboardReady();
 }());
 </script>
 </body>

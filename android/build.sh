@@ -21,10 +21,13 @@ trap 'rm -rf "$work"' EXIT
 mkdir "$work/classes" "$work/dex" "$work/assets"
 cp Aatmn.html "$work/assets/"
 cp android/clipboard.html "$work/assets/"
+cp android/isrgrootx1.pem "$work/assets/"
+sed -n 's/.*android:versionCode="\([0-9]*\)".*/\1/p' android/AndroidManifest.xml > "$work/assets/native-code"
 "$tools/aapt2" compile --dir android/res -o "$work/resources.zip"
 "$tools/aapt2" link -I "$platform" --manifest android/AndroidManifest.xml \
     -A "$work/assets" -o "$work/app.apk" "$work/resources.zip"
-javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$platform" \
+# javac needs the Java 8 lambda bootstrap classes. D8 desugars lambdas for API 22.
+javac -encoding UTF-8 --release 8 -classpath "$platform" \
     -d "$work/classes" android/*.java
 "$tools/d8" --min-api 22 --lib "$platform" --output "$work/dex" "$work/classes"/local/jarvis/desk/*.class
 zip -qj "$work/app.apk" "$work/dex/classes.dex"

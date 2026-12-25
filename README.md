@@ -4,7 +4,7 @@ Aatmn is a dock app for the Sony Xperia Z Ultra C6802 running Android 5.1.1. It 
 
 ## Install or update
 
-1. Copy [Aatmn.apk](release/Aatmn.apk) to the phone’s Downloads folder or a microSD card. If the USB port is in use, reconnect the OTG mouse after the transfer.
+1. Copy the [signed Aatmn APK](https://github.com/saikisri97/Aatmn/releases/latest/download/Aatmn.apk) to the phone’s Downloads folder or a microSD card. If the USB port is in use, reconnect the OTG mouse after the transfer.
 2. Open the APK in the phone’s file manager. If prompted, enable **Settings → Security → Unknown sources** for the installation, then restore its previous setting.
 3. Choose **Update** if Jarvis Desk or Jarvis OS is already installed. Aatmn uses the same package and signing certificate. Uninstalling clears saved data. Browser notes live in separate storage.
 4. Launch Aatmn once. The top-right sliders offer optional hand controls and automatic opening when connected to power. Any charger can trigger it. It also requests a launch after reboot on external power. You may need to unlock the phone first.
@@ -25,9 +25,29 @@ While plugged in, the dashboard keeps the display awake. Compare the starting an
 3. Select **Send text** in the browser or **Share phone clipboard** on the Xperia. Every paired browser can read and replace the shared text. Use **Copy** or **Save note** on the Xperia to keep a message. For the other direction, copy a notebook entry before sharing it.
 4. Use **Stop sharing** to end the session. Leaving the app, changing the Wi-Fi address, five incorrect codes or reaching 15 minutes also closes the session. A new session starts empty. Copied text and saved notes remain on their respective devices.
 
-## Push an Android update
+## Automatic updates on the Xperia
 
-The installed app uses bundled assets. To publish an update from this checkout, increment the version code and version name in `android/AndroidManifest.xml`, then run
+Install Aatmn 2.2 or newer once, then leave it open on Wi-Fi. On launch, on return to the foreground and every five minutes while visible, Aatmn checks this repository’s `main` branch. GitHub’s cache may add a few minutes. The sliders in the top right open **Desk settings**. Use **Check now** to request a fresh check and see the dashboard revision.
+
+The companion, commands, layout, sensor graphs and clipboard browser page update automatically. Close settings and leave the app idle for at least ten seconds. Running or paused timers, drafts, open panels, speech, the sensor lab and active sharing postpone the switch. The phone loads the last working dashboard without Wi-Fi. Notes and timers stay in the app’s local storage.
+
+An update to Android code, hardware access or permissions needs a new APK. When a dot appears on the sliders, choose **Desk settings → Install app update** and confirm in Android. If the phone blocks the installer, use the APK instructions above.
+
+Only the updater fetches files from GitHub. It uses HTTPS, checks the signature with the installed app’s public key, and accepts only newer revisions for the same native version. The additional [ISRG Root X1 certificate](https://letsencrypt.org/certificates/) is scoped to the updater for older Android versions. The WebView still has network access blocked. An update that fails to initialize within 15 seconds falls back to the previous dashboard. Native downloads must match the APK digest in the signed update.
+
+## Publish from this checkout
+
+The local pre-commit hook signs the staged pages and adds `release/Aatmn.update` to the same commit. For a dashboard change, edit either page and run
+
+```sh
+git add Aatmn.html android/clipboard.html
+git commit -m "Update the dashboard"
+git push origin main
+```
+
+In another trusted checkout with the original key, install the hook once using `install -m 755 android/publish-dashboard.sh .git/hooks/pre-commit` if you have no existing hook. Alternatively run `bash android/publish-dashboard.sh` after staging the pages and before committing. A GitHub web edit or a push without the matching signed file does not reach the phone. The dashboard workflow checks the signature and source files without receiving any private key.
+
+For Android changes, increment the version code and version name in `android/AndroidManifest.xml`, then run
 
 ```sh
 bash android/build.sh --release
@@ -36,7 +56,7 @@ git commit -m "Update Aatmn"
 git push origin main
 ```
 
-The build produces `build/Aatmn.apk` and verifies the Android 5.1 signature against the original Jarvis Desk certificate before copying it to `release/`. GitHub Actions verifies the signed APK and bundled pages when the APK changes on main, then publishes a GitHub Release. Install that APK over the previous version on the Xperia. Android asks for confirmation on each update.
+The build produces `build/Aatmn.apk` and verifies the Android 5.1 signature against the original Jarvis Desk certificate before copying it to `release/`. A new APK starts at dashboard revision 1. GitHub Actions verifies the new APK and update file on main and publishes the APK to GitHub Releases. Run `bash android/publish-dashboard.sh verify` for offline checks or `bash android/publish-dashboard.sh live` after pushing to verify the GitHub downloads.
 
 The original signing key and password live in the ignored `.jarvis-signing/` folder. Keep a private backup. A new checkout creates a separate key for local test builds. Publishing the existing app requires the original key on the build machine.
 
