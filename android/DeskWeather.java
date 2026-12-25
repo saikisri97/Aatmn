@@ -10,12 +10,13 @@ import android.content.Context;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.InputStream;
-import java.io.ByteArrayOutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
+import java.io.IOException;
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
+import java.security.GeneralSecurityException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLException;
 
 /** Forecasts for three Indian places and the phone's approximate current area. */
 final class DeskWeather {
@@ -28,6 +29,23 @@ final class DeskWeather {
     private Location location;
     private String locationStatus="Waiting for phone location";
     private boolean locating, busy;
+    private boolean refreshRequested;
+    private WeatherSource source;
+
+    void refreshNow() {
+        checked=0;
+        if(busy) refreshRequested=true;
+        else refresh();
+    }
+
+    private WeatherSource source() throws Exception {
+        if(source==null) {
+            try(InputStream root=desk.getAssets().open("isrgrootx1.pem")) {
+                source=new WeatherSource(root);
+            }
+        }
+        return source;
+    }
     private final LocationListener listener=new LocationListener() {
         public void onLocationChanged(Location value) {
             if(value==null) return;
@@ -104,44 +122,41 @@ final class DeskWeather {
         final String areaStatus=locationStatus;
         worker.execute(() -> {
             JSONArray places=new JSONArray();
+            JSONArray errors=new JSONArray();
             String[] names={"Uppal","Nallagandla","Paramkudi","Current area"};
             double[] lat={17.40181,17.47748,9.5494,local==null?0:local.getLatitude()},
                     lon={78.560188,78.3103,78.5891,local==null?0:local.getLongitude()};
             for(int i=0;i<names.length;i++) {
                 if(i==3 && local==null) continue;
                 try {
-                    URL url=new URL("https://api.open-meteo.com/v1/forecast?latitude="+lat[i]+
-                            "&longitude="+lon[i]+"&current=temperature_2m,weather_code");
-                    HttpsURLConnection http=(HttpsURLConnection)url.openConnection();
-                    http.setConnectTimeout(8000);
-                    http.setReadTimeout(8000);
-                    http.setInstanceFollowRedirects(false);
-                    try {
-                        if(http.getResponseCode()!=HttpURLConnection.HTTP_OK) continue;
-                        ByteArrayOutputStream bytes=new ByteArrayOutputStream();
-                        try(InputStream input=http.getInputStream()) {
-                            byte[] buffer=new byte[2048];
-                            int size;
-                            while((size=input.read(buffer))!=-1 && bytes.size()<8192) bytes.write(buffer,0,size);
-                        }
-                        JSONObject current=new JSONObject(bytes.toString("UTF-8")).getJSONObject("current");
+                        JSONObject current=new JSONObject(source().fetch(lat[i],lon[i])).getJSONObject("current");
                         places.put(new JSONObject().put("name",names[i])
                                 .put("temperature",current.getDouble("temperature_2m"))
                                 .put("code",current.getInt("weather_code")).put("local",i==3));
-                    } finally { http.disconnect(); }
-                } catch(Exception ignored) {}
+                } catch(Exception error) {
+                    String reason=error instanceof SSLException ? "Secure connection failed · check phone date" :
+                        error instanceof UnknownHostException ? "No network or DNS connection" :
+                        error instanceof SocketTimeoutException ? "Weather request timed out" :
+                        error instanceof GeneralSecurityException ? "Certificate setup failed" :
+                        error instanceof IOException ? error.getMessage() : "Invalid weather response";
+                    try { errors.put(new JSONObject().put("name",names[i]).put("message",reason)); }
+                    catch(Exception ignored) {}
+                }
             }
             String result;
             try {
                 result=new JSONObject().put("places",places)
-                        .put("checked",System.currentTimeMillis()).put("locationStatus",areaStatus).toString();
+                        .put("errors",errors).put("checked",System.currentTimeMillis())
+                        .put("locationStatus",areaStatus).toString();
             } catch(Exception error) { result="{\"places\":[]}"; }
             final String payload=result;
             ui.post(() -> {
                 busy=false;
                 latest=payload;
                 if(foreground) desk.emit("weather",payload);
-                if(local==null && location!=null) { checked=0; refresh(); }
+                if(refreshRequested || local==null && location!=null) {
+                    refreshRequested=false; checked=0; refresh();
+                }
             });
         });
     }

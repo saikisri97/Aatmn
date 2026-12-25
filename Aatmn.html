@@ -514,7 +514,7 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     <div class="indianClock"><small>భారత కాలం <span>· INDIA</span></small><canvas id="indiaDial" role="img" aria-label="India analog clock"></canvas><strong id="indiaClock">--:--</strong><em>INDIAN STANDARD TIME</em><div id="weatherStrip">Uppal · Nallagandla · Paramkudi — waiting for weather</div></div>
   </div>
   </div>
-  <div class="boardBottom"><a href="#" id="weatherCredit">Weather by Open-Meteo</a><span id="weatherChecked">Waiting for weather</span><span>Wave for next · Hold for controls</span></div>
+  <div class="boardBottom"><a href="#" id="weatherCredit">Weather by Open-Meteo</a><button id="retryWeather" class="bare">Refresh weather</button><span id="weatherChecked">Waiting for weather</span><span>Wave for next · Hold for controls</span></div>
 </section>
 <section id="lab" hidden>
   <div class="sectionTitle">
@@ -1295,17 +1295,23 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
         var report=JSON.parse(value);
         var india=report.places.filter(function(p){return !p.local;});
         var local=report.places.filter(function(p){return p.local;})[0];
+        var errors=report.errors||[];
+        function failure(name) {
+          var error=errors.filter(function(e){return e.name===name;})[0];
+          return error?error.message:'Unavailable';
+        }
         function conditions(code) { return code===0?'Clear':code<=3?'Cloudy':
           code<=48?'Fog':code<=67?'Rain':code<=77?'Snow':code<=82?'Showers':code<=86?'Snow showers':'Storms'; }
         byId('weatherStrip').textContent='';
         ['Uppal','Nallagandla','Paramkudi'].forEach(function(name){
           var place=india.filter(function(p){return p.name===name;})[0];
           var line=document.createElement('div');
-          line.textContent=name+' · '+(place?Math.round(place.temperature)+'°C · '+conditions(place.code):'Unavailable');
+          line.textContent=name+' · '+(place?Math.round(place.temperature)+'°C · '+conditions(place.code):failure(name));
           byId('weatherStrip').appendChild(line);
         });
         byId('germanWeather').textContent=local ?
           'Current area · '+Math.round(local.temperature)+'°C · '+conditions(local.code):
+          errors.some(function(e){return e.name==='Current area';}) ? failure('Current area') :
           report.locationStatus || 'Phone location unavailable';
         byId('weatherChecked').textContent='Weather checked '+new Date(report.checked).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
       } catch(error) { byId('weatherStrip').textContent='Weather unavailable'; }
@@ -1631,6 +1637,13 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   byId('weatherCredit').onclick=function(event) {
     event.preventDefault();event.stopPropagation();
     say('Weather by Open-Meteo · open-meteo.com · Approximate local forecast');
+  };
+  byId('retryWeather').onclick=function(event) {
+    event.stopPropagation();
+    if(phone && phone.refreshWeather) {
+      byId('weatherChecked').textContent='Checking weather…';
+      phone.refreshWeather();
+    }
   };
   byId('connectCalendar').onclick=function (event) {
     event.stopPropagation();
@@ -2906,6 +2919,7 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
       items.push(['Next card',function () { todayIndex++; renderToday(); }],
         ['Previous card',function () { todayIndex--; renderToday(); }],
         ['Refresh calendar',function () { if (phone && phone.refreshCalendar) phone.refreshCalendar(); }]);
+      if(phone && phone.refreshWeather) items.push(['Refresh weather',function () { phone.refreshWeather(); }]);
       if(phone && phone.openCalendarAccounts) items.push(['Account settings',function () { phone.openCalendarAccounts(); }]);
     } else if (screen==='lab') {
       items.push(['Next sensor',push('channel'+((selected+1)%channels.length))],

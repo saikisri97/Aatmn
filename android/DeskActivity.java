@@ -221,7 +221,7 @@ public final class DeskActivity extends Activity {
                 }
             });
         }
-        @JavascriptInterface public void refreshWeather() { runOnUiThread(() -> weather.refresh()); }
+        @JavascriptInterface public void refreshWeather() { runOnUiThread(() -> weather.refreshNow()); }
         @JavascriptInterface public void locateWeather() {
             runOnUiThread(() -> weather.locate());
         }

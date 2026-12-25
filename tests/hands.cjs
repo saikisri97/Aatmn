@@ -81,6 +81,11 @@ await p.evaluate(()=>deskEvent('weather',JSON.stringify({checked:Date.now(),plac
 assert.match(await p.textContent('#germanWeather'),/Current area · 6°C/);
 assert.match(await p.textContent('#weatherStrip'),/Uppal · 28°C/);
 assert(!(await p.textContent('#weatherStrip')).includes('Current area'));
+await p.evaluate(()=>deskEvent('weather',JSON.stringify({checked:Date.now(),places:[],
+  errors:[{name:'Uppal',message:'Secure connection failed · check phone date'}],
+  locationStatus:'Enable Android Location'})));
+assert.match(await p.textContent('#weatherStrip'),/Secure connection failed/);
+assert.match(await p.textContent('#germanWeather'),/Enable Android Location/);
 const order=await p.evaluate(()=>{
   const left=document.querySelector('.germanClock').getBoundingClientRect();
   const centre=document.querySelector('.boardAgenda').getBoundingClientRect();
