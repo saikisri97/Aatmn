@@ -17,6 +17,7 @@ import android.webkit.ValueCallback;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.view.View;
 
 import org.json.JSONObject;
 
@@ -49,6 +50,9 @@ public final class DeskActivity extends Activity {
         weather = new DeskWeather(this);
         exchange = new WirelessClipboard(getApplicationContext());
         page = new WebView(this);
+        page.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
         page.setBackgroundColor(0xff081119);
         setContentView(page);
 

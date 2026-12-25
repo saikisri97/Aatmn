@@ -293,6 +293,9 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
   background:#99f5c2; color:#053e31; border-radius:0 0 7px 7px; pointer-events:none; }
 #cameraLamp svg { display:block; margin:1px auto; }
 #todayView { flex:1; min-height:0; overflow:auto; }
+main[data-mode="today"] { max-width:none; max-height:none; height:100vh; padding:2vh 4%; }
+main[data-mode="today"] header { display:none; }
+main[data-mode="today"] #waveBar { display:none; }
 .noticeClocks { display:flex; gap:5%; justify-content:space-between; margin:4vh 0 3vh; color:#e4e6ed; }
 .noticeClocks div { flex:1; }
 .noticeClocks small { display:block; letter-spacing:2px; color:#aab1c5; }
@@ -1493,6 +1496,9 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     detail.textContent=cards[todayIndex].detail+' · '+(todayIndex+1)+' of '+cards.length;
     card.appendChild(label);card.appendChild(detail);box.appendChild(card);
   }
+  byId('todayView').onclick=function () {
+    if (!handMenu && !picker && !panel) openHands();
+  };
 
   function react(mood, seconds) {
     reaction = mood;

@@ -79,7 +79,7 @@ await p.evaluate(()=>{
     {title:'Review',begin:now+60*60000,end:now+90*60000,allDay:false}
   ]}));
 });
-await p.click('#todayTab');
+await expectVisible('#todayView');
 assert.equal(await p.textContent('.todayCard strong'),'Planning');
 await p.evaluate(()=>deskEvent('cover','350'));
 assert.equal(await p.textContent('.todayCard strong'),'Review');
@@ -176,7 +176,7 @@ await wave();await pick('Launch Orbit');await expectVisible('#flight');await wav
 await wave();await pick('Launch Orbit');await hold();await expectVisible('#modePicker');
 assert(!await p.isVisible('#flight'));await back();await pickerClosed();
 await boot('#voice');
-await p.click('#companionTab');
+await p.evaluate(()=>document.querySelector('#companionTab').click());
 const say=async words=>{await p.evaluate(v=>window.phrase=v,words);await wave();await pick('Speak');};
 await say('Kitchen mode');assert.equal(await currentMode(),'kitchen');
 await say('Switch to Health');assert.equal(await currentMode(),'health');
@@ -218,7 +218,7 @@ const setInput=async input=>{
 await setInput('camera');
 assert(await p.evaluate(()=>Xperia.cameraGestures()&&!Xperia.gestures()));
 await boot();
-await p.click('#companionTab');
+await p.evaluate(()=>document.querySelector('#companionTab').click());
 assert.equal(await p.inputValue('#gesture'),'camera');
 const camera=async text=>p.evaluate(v=>deskEvent('camera',v),text);
 const scene='110,160,128,128',palm='40,0,145,112',brightPalm='131,12,149,109',dark='20,5,128,128';
@@ -278,7 +278,7 @@ await pass(15);assert.equal(await p.textContent('#handsKeys .picked'),'Palm rang
 await pass(15);assert.equal(await p.textContent('#handsKeys .picked'),'Extended');
 await pass(5);assert.equal(await p.textContent('#handsKeys .picked'),'Sensitive');
 await pass(15);assert.equal((await state()).palmRange,'sensitive');
-await boot();await p.click('#companionTab');assert.equal(await p.inputValue('#palmRange'),'sensitive');
+await boot();await p.evaluate(()=>document.querySelector('#companionTab').click());assert.equal(await p.inputValue('#palmRange'),'sensitive');
 await frames(22);await pass(15,smaller);await expectVisible('#modePicker');
 await pass(27,smaller);await pickerClosed();
 await p.click('#controls');await p.selectOption('#palmRange','close');await p.click('#close');

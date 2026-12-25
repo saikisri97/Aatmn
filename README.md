@@ -11,7 +11,9 @@ Aatmn is a dock app for the Sony Xperia Z Ultra C6802 running Android 5.1.1. It 
 
 ## Today and synced calendars
 
-The noticeboard opens first in Aatmn 2.4. It has large Germany and India clocks and a compact weather strip for Uppal, Nallagandla and Paramkudi. The clocks work offline. Weather needs Wi-Fi and may be unavailable on older Android TLS.
+The noticeboard opens first in Aatmn 2.5. It has large Germany and India clocks and a compact weather strip for Uppal, Nallagandla and Paramkudi. The clocks work offline. Weather needs Wi-Fi and may be unavailable on older Android TLS.
+
+The noticeboard fills the Xperia screen without Android's status or navigation bars. Its older tools remain under hand controls. Hold a palm to open the controls, use a short pass to move through schedule cards, or hold longer to return Home. An OTG mouse can click the noticeboard to open controls during setup. Swipe from the edge if you need Android's system bars.
 
 At 21:00 Germany time the app darkens and stops requesting an always-on screen. It brightens at 06:30 if Android has kept the app running. A locked phone may require waking manually. This does not control charging or enforce an 80% battery limit.
 
