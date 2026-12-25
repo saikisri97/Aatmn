@@ -27,8 +27,12 @@ final class DeskCalendar {
 
     void foreground(boolean active) {
         foreground = active;
-        if (active && latest != null) desk.emit("calendar", latest);
+        if (active) deliver();
         if (active) refresh();
+    }
+
+    void deliver() {
+        if (foreground && latest != null) desk.emit("calendar", latest);
     }
 
     void refresh() {

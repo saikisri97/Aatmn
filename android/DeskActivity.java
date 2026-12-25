@@ -117,7 +117,7 @@ public final class DeskActivity extends Activity {
         exchange.setForeground(true);
         page.onResume();
         updates.resume();
-        calendar.foreground(true);
+        if (ready) calendar.foreground(true);
         weather.foreground(true);
         updateCamera();
         registerReceiver(battery, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
@@ -204,7 +204,7 @@ public final class DeskActivity extends Activity {
                 weather.foreground(resumed);
                 deliverSpeech();
                 reportBattery(registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
-                calendar.refresh();
+                calendar.deliver();
             });
         }
         @JavascriptInterface public void checkUpdates() {
