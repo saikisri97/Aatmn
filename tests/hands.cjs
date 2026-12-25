@@ -19,7 +19,7 @@ await p.addInitScript(()=>{
       send(r,v){if(r!==rev)return 409;text=v;rev++;return 200}
     };
     window.Xperia={
-      dashboardReady(){window.isReady=true;window.deskEvent('updates','check|Aatmn 2.2 · Dashboard 5|Up to date.')},
+      dashboardReady(){window.isReady=true;window.deskEvent('updates','check|Aatmn 2.2 · Dashboard 6|Up to date.')},
       checkUpdates(){window.checked=true;window.deskEvent('updates','install|Aatmn 2.2 · Dashboard 1|App update available. Android will ask you to confirm.')},
       installUpdate(){window.installRequested=true},
       selectScreen(s){ window.active=s; },
@@ -72,6 +72,33 @@ await expectVisible('#waveBar');
 const currentMode=()=>p.getAttribute('main','data-mode');
 const highlighted=()=>p.textContent('#modeStage .center strong');
 const pickerClosed=async ()=>assert(!await p.isVisible('#modePicker'));
+// Replay the sampled stream without a separate native "cover" event.
+const sample=async (value,after=0)=>p.evaluate(([v,ms])=>{
+  advance(ms);deskEvent('sensors','42,'+v+',0,9,0,0,,,,,,,0');
+},[value,after]);
+await sample(0);assert.equal(await p.textContent('#proxReading'),'Far');
+await sample(1,240);assert.equal(await p.textContent('#proxReading'),'Near');
+await sample(1,1200);await sample(0,240);
+assert.equal(await p.textContent('#proxReading'),'Far');
+await p.waitForTimeout(300);
+await expectVisible('#modePicker');assert.equal(await highlighted(),'Home');
+await p.evaluate(()=>deskEvent('cover','1450')); // a late callback must not re-select
+await expectVisible('#modePicker');
+await back();await pickerClosed();
+await sample(1,240);await sample(0,480);
+await p.waitForTimeout(300);await expectVisible('#handsMenu');await back();
+await sample(1,240);await sample(0,480);
+await p.evaluate(()=>deskEvent('cover','450'));
+await p.waitForTimeout(300);assert.equal(await p.textContent('#handsKeys .picked'),'Timer');
+await back();await sample(1,250);await sample(1,4000);
+assert(!await p.isVisible('#holdCue'));
+assert(await p.evaluate(()=>{advance(11000);return window.aatmnCanUpdate()}));
+await sample(0,240);await p.waitForTimeout(250);await pickerClosed();
+assert(!await p.isVisible('#handsMenu'));
+await p.evaluate(()=>deskEvent('sensorError',''));
+assert.equal(await p.textContent('#proxReading'),'Unavailable');
+await sample(1,300);await sample(0,1200);await p.waitForTimeout(250);await pickerClosed();
+assert.equal(await p.textContent('#proxReading'),'Far');
 await gesture(3800);assert(!await p.isVisible('#handsMenu'));await pickerClosed();
 await p.evaluate(()=>{
   deskEvent('sensors','42,0,0,0,0,0,,,,,,,0');

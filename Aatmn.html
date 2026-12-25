@@ -292,6 +292,11 @@ main[data-view="clipboard"] #waveBar { display:none; }
 #waveBar svg { width:26px; height:26px; margin-right:12px; color:#7ef4dc; }
 #waveBar strong { font-weight:500; font-size:17px; }
 #waveBar span { font-size:14px; color:#acc4d5; margin-left:auto; }
+#waveBar #proxReading { display:inline-block; margin:0 6px 0 16px; font-size:14px; border-radius:20px; padding:4px 11px; background:#172f3d; color:#bcd3df; }
+#waveBar #proxReading.far { color:#7de3d5; background:#14383b; }
+#waveBar #proxReading.near { color:#052520; background:#7cebd5; font-weight:600; }
+#waveBar #proxReading.issue { color:#ffd596; background:#483225; }
+#sensorStatus { color:#79e6d3; font-size:15px; }
 #waveBar:hover { border-color:#64cfbf; }
 #handsMenu { position:fixed; z-index:5; left:0; right:0; top:0; bottom:0; display:flex;
   align-items:center; justify-content:center; background:rgba(3,10,19,.91); padding:10px 18px; }
@@ -312,6 +317,10 @@ main[data-view="clipboard"] #waveBar { display:none; }
   background:#05151f; color:#cffff6; font-size:18px; padding:12px 24px; border:1px solid #3c726f;
   border-radius:12px; overflow:hidden; white-space:nowrap; box-shadow:0 4px 25px rgba(0,0,0,.4); }
 #holdMeter { position:absolute; bottom:0; left:0; height:4px; background:#7ff6db; }
+#waveBar #holdCue { display:block; position:relative; left:auto; bottom:auto; transform:none;
+  margin-left:auto; padding:7px 12px; box-shadow:none; }
+#waveBar #holdText { display:inline; font-size:16px; color:#cffff6; }
+#waveBar #holdCue:not([hidden]) + #waveStatus { display:none; }
 @media(max-height:430px), (max-width:740px) {
   #handsBox { padding:12px 15px; }
   #handsBox .row { margin-bottom:6px; }
@@ -322,10 +331,13 @@ main[data-view="clipboard"] #waveBar { display:none; }
   #waveBar { min-height:44px; padding:0 10px; }
   #waveBar strong { font-size:15px; }
   #waveBar span { font-size:12px; }
+  #waveBar #proxReading { margin-left:8px; padding:3px 8px; font-size:12px; }
 }
 @media(max-width:520px) {
   #handsKeys button { width:calc(50% - 8px); }
   #waveBar span { display:none; }
+  #waveBar.holding strong { display:none; }
+  #waveBar #holdText { font-size:13px; }
 }
 
 /* The picker is independent of the current view until the user releases to select. */
@@ -489,7 +501,7 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     <path d="M8 16V9a1.6 1.6 0 0 1 3.2 0v5-8a1.6 1.6 0 0 1 3.2 0v8-7a1.6 1.6 0 0 1 3.2 0v8-5a1.6 1.6 0 0 1 3.2 0v8c0 8-9 10-13 4l-4-6c-1.6-2.3.8-4 2.4-2.3L8 16Z"/>
     <path d="M3 9Q3 5 6 3M22 4Q25 6 25 10"/>
   </svg>
-  <strong>Wave for controls</strong><span id="waveStatus">Near the earpiece</span>
+  <strong>Wave for controls</strong><span id="proxReading">Checking…</span><span id="waveStatus">Near the earpiece</span>
 </button>
 <form id="form">
   <span class="prompt" aria-hidden="true">›</span>
@@ -520,7 +532,7 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     <div id="handsHint">Wave to move · Hold 1 s to choose · Hold 2.5 s to go back</div>
   </div>
 </section>
-<div id="holdCue" hidden><span id="holdText"></span><i id="holdMeter"></i></div>
+<span id="holdCue" hidden><span id="holdText"></span><i id="holdMeter"></i></span>
 <section id="flight" role="dialog" aria-modal="true" aria-label="Aatmn space flight" hidden>
   <canvas id="sky" tabindex="-1" aria-label="Click to barrel roll"></canvas>
   <div id="flightBar" class="row"><strong>AATMN</strong><span>ORBIT 03</span><button id="land">Return ×</button></div>
@@ -553,7 +565,8 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
         <label><input id="auto" type="checkbox">Open when connected to power</label>
         <p>Also opens after a restart on power. The display stays awake while Aatmn is visible and plugged in.</p>
         <label><input id="gesture" type="checkbox">Hand controls</label>
-        <p id="sensorHint">Cover the earpiece sensor and release. Wave for controls or hold 1 second for modes. Wave to move, hold 1 second to choose or 2.5 seconds to go back.</p>
+        <div id="sensorStatus" role="status"></div>
+        <p id="sensorHint">With SONY upright, cover the small sensor just left of the front camera. On Home, look for Far → Near → Far. Wave for controls or hold 1 second for modes. Release to act.</p>
       </div>
       <p id="help">Try “Focus for 40 minutes”, “Next check the figures”, “Remember to send the draft”, “Where was I?” or “Find draft”.</p>
       <p id="voiceHelp"></p>
@@ -603,6 +616,8 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   }
 
   function hint() {
+    if (phone && byId('gesture').disabled) return 'Android reports no proximity sensor.';
+    if (phone && !handsOn()) return 'Hand controls off · Enable in Desk settings';
     if (handsOn()) return 'Near the earpiece · Hold 2.5 s for Back';
     return 'Try “Focus for 20 minutes” or “Find draft”';
   }
@@ -1104,24 +1119,12 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     } else if (type === 'speech') {
       finishVoice(value);
     } else if (type === 'sensorError') {
-      byId('gesture').checked = false;
-      closePicker();
-      hideHand();
-      refreshHands();
-      byId('sensorHint').textContent = 'The proximity sensor could not start.';
-    } else if (type === 'cover' && flight) {
-      clearHold();
-      if (handsOn() && Number(value)>=holdChoose) {
-        land();
-        ignoreCoverUntil=0;
-        if (Number(value)<holdBack) openPicker();
-      } else {
-        if (!flight.covered) barrelRoll();
-        flight.covered=false;
+      if (handsOn()) {
+        resetHand();
+        renderProximity('Unavailable','issue');
       }
     } else if (type === 'cover' && screen !== 'lab') {
-      clearHold();
-      handEvent(Number(value));
+      nativeRelease(Number(value));
     }
   };
 
@@ -1162,7 +1165,7 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   var queuedLabel = '';
   function updateBlocker() {
     if (picker) return 'Waiting for the mode selector to close.';
-    if (handMenu || holdStart) return 'Waiting for hand controls to close.';
+    if (handMenu || pendingRelease || validHold()) return 'Waiting for hand controls to close.';
     if (flight) return 'Waiting for Aatmn to land.';
     if (state.endsAt || state.paused) return 'Waiting for the timer to end.';
     if (clipActive) return 'Waiting for clipboard sharing to end.';
@@ -2066,7 +2069,11 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
 
   function receiveSensors(packet) {
     var raw = packet.split(',').map(function (v) { return v === '' ? null : Number(v); });
-    if (handsOn() && raw[1] !== null) watchHand(raw[1] === 1);
+    if (phone && (raw[1]===0 || raw[1]===1)) {
+      var covered=raw[1]===1;
+      renderProximity(covered?'Near':'Far',covered?'near':'far');
+      if (handsOn()) watchHand(covered);
+    }
     if (screen === 'companion') {
       if (flight) {
         if (!near && raw[1] === 1) {
@@ -2275,6 +2282,7 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   // A single proximity sensor is a switch, not a directional tracker. Act on release.
   var handMenu, handTimeout, holdStart=0, handArmed=false, speechResult=null;
   var holdChoose=1000, holdBack=2400;
+  var pendingRelease=0, lastFallback=0, signalTimer=0;
   function handsOn() { return phone && byId('gesture').checked && !byId('gesture').disabled; }
 
   function setupDock() {
@@ -2295,18 +2303,69 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   function refreshHands() {
     document.querySelector('main').className = handsOn() ? 'hands' : '';
     byId('waveStatus').textContent = 'Hold 1 s for modes' + (hasVoice ? ' · Voice available' : '');
-    clearHold();
+    resetHand();
   }
   function clearHold() {
     holdStart=0;
     byId('holdCue').hidden=true;
+    byId('waveBar').classList.remove('holding');
   }
-  function selectSensors() {
+  function validHold() { return holdStart && Date.now()-holdStart<=3500; }
+  function resetHand() {
     clearHold();
     handArmed=false;
+    clearTimeout(pendingRelease);
+    pendingRelease=0;
+  }
+  function renderProximity(label,style) {
+    if (style==='near' || style==='far') {
+      clearTimeout(signalTimer);
+      signalTimer=0;
+    }
+    var badge=byId('proxReading');
+    if (badge.textContent===label && badge.className===style) return;
+    badge.textContent=label;
+    badge.className=style;
+    byId('sensorStatus').textContent='Proximity · '+label;
+  }
+  function selectSensors(retry) {
+    resetHand();
+    clearTimeout(signalTimer);
+    if (!phone || !phone.selectScreen) return;
     // The existing APK's companion profile reports both cover durations and live proximity.
     // The lab needs its full sensor set, so there we time its 125 ms samples instead.
-    if (phone && phone.selectScreen) phone.selectScreen(handsOn() && screen!=='lab' ? 'companion' : screen);
+    phone.selectScreen(handsOn() && screen!=='lab' ? 'companion' : screen);
+    if (!handsOn()) {
+      renderProximity(byId('gesture').disabled?'Not detected':'Controls off','issue');
+      return;
+    }
+    renderProximity(retry?'Retrying…':'Checking…','');
+    // One re-registration for a failed startup. A steady Far is a valid reading.
+    signalTimer=setTimeout(function () {
+      if (document.hidden || !handsOn()) return;
+      if (!retry) selectSensors(true);
+      else renderProximity('No reading','issue');
+    },3000);
+  }
+  function nativeRelease(ms) {
+    // The precise callback and sampled release may arrive in either order.
+    clearTimeout(pendingRelease);
+    pendingRelease=0;
+    clearHold();
+    if (!handsOn() || document.hidden || Date.now()-lastFallback<350) return;
+    releaseHand(ms);
+  }
+  function releaseHand(ms) {
+    if (flight) {
+      if (ms>=holdChoose) {
+        land();
+        ignoreCoverUntil=0;
+        if (ms<holdBack) openPicker();
+      } else {
+        if (!flight.covered) barrelRoll();
+        flight.covered=false;
+      }
+    } else handEvent(ms);
   }
   function watchHand(covered) {
     var now=Date.now();
@@ -2314,25 +2373,49 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
       var duration = holdStart ? now-holdStart : 0;
       handArmed=true;
       clearHold();
-      if (duration && screen==='lab') handEvent(duration);
+      if (duration<100 || duration>3500) return;
+      if (screen==='lab') handEvent(duration);
+      else {
+        // Outside the lab the APK normally times gestures. Recover a missing
+        // callback from an observed Far → Near → Far sequence, once per release.
+        clearTimeout(pendingRelease);
+        pendingRelease=setTimeout(function () {
+          pendingRelease=0;
+          if (document.hidden || !handsOn() || listening) return;
+          lastFallback=Date.now();
+          releaseHand(duration);
+        },160);
+      }
       return;
     }
     if (!handArmed || listening || document.hidden || now<ignoreCoverUntil) return;
     if (!holdStart) holdStart=now;
     var age=now-holdStart;
+    if (age>3500) {
+      clearHold();
+      handArmed=false;
+      return;
+    }
     if (age<150) return;
-    byId('holdCue').hidden=false;
+    var cue=byId('holdCue');
+    if (cue.hidden) {
+      // Keep the live reading visible beside the cue on Home and Desk.
+      if (!picker && !handMenu && !panel && !flight && (screen==='companion' || screen==='desk')) {
+        byId('waveBar').classList.add('holding');
+        byId('waveBar').insertBefore(cue,byId('waveStatus'));
+      } else document.body.appendChild(cue);
+      cue.hidden=false;
+    }
     byId('holdMeter').style.width=Math.min(100,age/holdBack*100)+'%';
-    byId('holdText').textContent=age>3500 ? 'Too long · try again' :
-      age>=holdBack ? (picker?'Release to cancel':'Release to go back') :
+    byId('holdText').textContent=age>=holdBack ? (picker?'Release to cancel':'Release to go back') :
       panel ? 'Release to close' :
       age>=holdChoose ? (picker?'Release for '+modes[picker.index].name:handMenu?'Release to choose':'Release for modes') :
       picker || handMenu ? 'Keep holding to choose' : 'Keep holding for modes';
   }
   document.addEventListener('visibilitychange',function () {
-    handArmed=false;
+    resetHand();
     if (document.hidden) closePicker();
-    clearHold();
+    else if (handsOn()) selectSensors();
   });
   function handEvent(ms) {
     if (!handsOn() || flight || listening || document.hidden || Date.now()<ignoreCoverUntil ||
@@ -2369,7 +2452,7 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     clearTimeout(handTimeout);
     if (!handMenu || handMenu.editing) return;
     handTimeout=setTimeout(function () {
-      if (holdStart) handIdle(); else hideHand();
+      if (validHold()) handIdle(); else hideHand();
     },25000);
   }
   function moveHand() {

@@ -11,13 +11,19 @@ Aatmn is a dock app for the Sony Xperia Z Ultra C6802 running Android 5.1.1. It 
 
 ## Switch modes with your hand
 
-When **Hold 1 s for modes** appears on Home or Desk, the Dashboard 5 switcher is ready. Close any open menus. From any mode, cover the sensor beside the earpiece until you see **Release for modes** and lift your hand. The carousel starts on the current mode.
+When **Hold 1 s for modes** appears on Home or Desk, the switcher is ready. Close any open menus. From any mode, cover the sensor beside the earpiece until you see **Release for modes** and lift your hand. The carousel starts on the current mode.
 
 1. Make a short pass to highlight the next mode. Uncover the sensor fully between passes.
 2. Hold for 1–2 seconds and release to enter the highlighted mode.
 3. To cancel, hold for 2.5–3 seconds and release, or wait 10 seconds. Browsing leaves your timer and active clipboard session intact.
 
 For a quick test from Home, hold, wave once and hold again. The companion should appear in a chef hat. A long hold from this view returns home. If Android speech recognition is available, choose **Speak** and say “Modes”, “Kitchen mode” or “Good night”. For setup and desktop previews, click the Aatmn logo, then use the arrow keys and Enter or Escape.
+
+### Check the proximity sensor
+
+Dashboard 6 shows a live reading beside **Wave for controls**. With the SONY logo upright, find the [small sensor just left of the front camera](https://www.bhphotovideo.com/lit_files/93400.pdf#page=6). Leave it clear for two seconds (**Far**), cover it for about 1.5 seconds (**Near**) and lift your hand fully (**Far**). Aatmn can use this sequence to open the mode selector even if Android misses the separate gesture timing event.
+
+If it stays **Near**, check whether the case, dock or a screen protector covers the sensor. If it stays **Far**, cover the sensor directly with a fingertip. **No reading** means Android supplied no value after one retry.
 
 ## Use Aatmn without a mouse
 
