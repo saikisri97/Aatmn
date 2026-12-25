@@ -520,7 +520,7 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
   <div class="boardBody">
   <div class="noticeClocks">
     <div class="germanClock"><small>GERMANY</small><strong id="germanyClock">--:--</strong>
-      <section class="dailyGerman" id="dailyGerman" aria-label="German word of the day">
+      <section class="dailyGerman" id="dailyGerman" aria-label="German vocabulary">
         <h3 id="dailyWord" lang="de"></h3>
         <p id="dailyGrammar"></p>
         <p id="dailyExample" lang="de"></p>
@@ -1058,24 +1058,13 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     ['das Vorhaben', 'plan · neuter noun · plural: die Vorhaben', 'Das Vorhaben braucht noch Zeit.', 'The plan still needs time.'],
     ['gemeinsam', 'together or shared · adverb/adjective · adverb has no ending', 'Wir kochen heute gemeinsam.', 'We’re cooking together today.']
   ];
-  var germanWordDate;
-  var germanDateFormat;
+  var germanWordSlot;
   function showGermanWord(now) {
-    var date = now;
-    try {
-      if (!germanDateFormat) {
-        germanDateFormat = new Intl.DateTimeFormat('en-GB', {
-          timeZone:'Europe/Berlin', year:'numeric', month:'2-digit', day:'2-digit'
-        });
-      }
-      var parts = germanDateFormat.format(now).split('/').map(Number);
-      date = new Date(Date.UTC(parts[2], parts[1] - 1, parts[0]));
-      if (!isFinite(date.getTime())) date = now;
-    } catch (error) {}
-    var day = Math.floor(date.getTime() / 86400000);
-    if (day === germanWordDate) return;
-    germanWordDate = day;
-    var entry = germanWords[day % germanWords.length];
+    var slot = Math.floor(now.getTime() / (30 * 60 * 1000));
+    if (slot === germanWordSlot) return;
+    germanWordSlot = slot;
+    var index = ((slot % germanWords.length) + germanWords.length) % germanWords.length;
+    var entry = germanWords[index];
     byId('dailyWord').textContent = entry[0];
     byId('dailyGrammar').textContent = entry[1];
     byId('dailyExample').textContent = entry[2];
