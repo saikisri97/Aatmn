@@ -19,7 +19,7 @@ await p.addInitScript(()=>{
       send(r,v){if(r!==rev)return 409;text=v;rev++;return 200}
     };
     window.Xperia={
-      dashboardReady(){window.isReady=true;window.deskEvent('updates','check|Aatmn 2.2 · Dashboard 4|Up to date.')},
+      dashboardReady(){window.isReady=true;window.deskEvent('updates','check|Aatmn 2.2 · Dashboard 5|Up to date.')},
       checkUpdates(){window.checked=true;window.deskEvent('updates','install|Aatmn 2.2 · Dashboard 1|App update available. Android will ask you to confirm.')},
       installUpdate(){window.installRequested=true},
       selectScreen(s){ window.active=s; },
@@ -69,7 +69,40 @@ await boot();await p.waitForTimeout(300);
 assert((await state()).dockReady);assert.deepEqual((await state()).notes,['Test note']);
 assert(await p.evaluate(()=>Xperia.gestures()&&Xperia.openOnPower()&&isReady));
 await expectVisible('#waveBar');
-await gesture(3800);assert(!await p.isVisible('#handsMenu'));
+const currentMode=()=>p.getAttribute('main','data-mode');
+const highlighted=()=>p.textContent('#modeStage .center strong');
+const pickerClosed=async ()=>assert(!await p.isVisible('#modePicker'));
+await gesture(3800);assert(!await p.isVisible('#handsMenu'));await pickerClosed();
+await p.evaluate(()=>{
+  deskEvent('sensors','42,0,0,0,0,0,,,,,,,0');
+  deskEvent('sensors','42,1,0,0,0,0,,,,,,,0');
+  advance(1300);deskEvent('sensors','42,1,0,0,0,0,,,,,,,0');
+});
+assert.equal(await p.textContent('#holdText'),'Release for modes');await pickerClosed();
+await p.evaluate(()=>{deskEvent('cover','1300');deskEvent('sensors','42,0,0,0,0,0,,,,,,,0')});
+await expectVisible('#modePicker');await back();await pickerClosed();
+await gesture(1000);assert.equal(await highlighted(),'Home');
+await wave();assert.equal(await highlighted(),'Kitchen');assert.equal(await currentMode(),'companion');
+await back();await pickerClosed();assert.equal(await currentMode(),'companion');
+await hold();await wave();
+assert(!await p.evaluate(()=>{advance(10500);return window.aatmnCanUpdate()}));
+await p.waitForSelector('#modePicker',{state:'hidden',timeout:1200});
+assert.equal(await currentMode(),'companion');
+await hold();await wave();await hold();await pickerClosed();
+assert.equal(await currentMode(),'kitchen');
+await wave();await pick('Timer');await pick('5 min cooking');
+const ends=(await state()).endsAt;assert(ends>0);
+const circuit=[['Desk','desk'],['Health','health'],['Night','night'],['Sensor lab','lab'],
+  ['Clipboard','clipboard'],['Home','companion']];
+for(const [title,mode] of circuit){
+ await hold();await wave();assert.equal(await highlighted(),title);
+ await hold();await pickerClosed();assert.equal(await currentMode(),mode);assert.equal((await state()).endsAt,ends);
+}
+await wave();await pick('Timer');await pick('End timer');await pick('Confirm');
+await hold();
+for(let i=0;i<7;i++)await wave();
+assert.equal(await highlighted(),'Home');
+assert(await p.evaluate(()=>window.closeDeskPanel()));await pickerClosed();
 await wave();assert(!(await names()).includes('Speak'));
 await pick('Notebook');await pick('New note');
 await pick('A – F');await pick('B');await pick('g – l');await pick('i');await pick('Save');
@@ -86,12 +119,23 @@ await wave();await pick('Sensor lab');await expectVisible('#lab');
 await wave();await pick('Next sensor');assert.equal(await p.textContent('#metric'),'Light');
 await wave();await pick('Freeze');assert.equal(await p.textContent('#freeze'),'Live');
 await wave();await pick('Clipboard');await expectVisible('#clipboard');await wave();await pick('Start sharing');await pick('Confirm');
+await hold();await wave();await back();assert.equal(await currentMode(),'clipboard');
+assert(await p.evaluate(()=>!!Exchange.status()));
 await expectVisible('#linkUp');await wave();await pick('Session actions');await pick('Send clipboard');await pick('Confirm');assert.equal(await p.textContent('#incoming'),'hello');
 await wave();await pick('Session actions');await pick('Stop sharing');await back();await expectVisible('#companion');
 await wave();await pick('Settings');await pick('Check now');assert(await p.evaluate(()=>window.checked));await back();await back();
 await wave();await pick('Launch Orbit');await expectVisible('#flight');await wave();assert((await p.textContent('#pilotTip')).includes('× 1'));await p.evaluate(()=>window.closeDeskPanel());
+await wave();await pick('Launch Orbit');await hold();await expectVisible('#modePicker');
+assert(!await p.isVisible('#flight'));await back();await pickerClosed();
 await boot('#voice');
 const say=async words=>{await p.evaluate(v=>window.phrase=v,words);await wave();await pick('Speak');};
+await say('Kitchen mode');assert.equal(await currentMode(),'kitchen');
+await say('Switch to Health');assert.equal(await currentMode(),'health');
+await wave();await pick('Timer');await pick('2 min stretch');
+assert.equal((await state()).kind,'Stretch');await say('Stop timer');await pick('Confirm');
+await say('Good night');assert.equal(await currentMode(),'night');
+await say('Modes');await expectVisible('#modePicker');await back();await pickerClosed();
+await say('Go home');assert.equal(await currentMode(),'companion');
 await say('remember my list');assert.equal((await state()).notes[0],'my list');
 await say('Focus for 20 minutes.');assert.equal((await state()).total,1200000);
 await say('pause');assert((await state()).paused>0);
@@ -101,12 +145,20 @@ await say('Companion');await expectVisible('#companion');
 await say('nonsense');await pick('Cancel');await back();
 for (const [width,height] of [[640,360],[800,430],[960,492],[375,760]]){
  await p.setViewportSize({width,height});await p.waitForTimeout(150);
+ await hold();await wave();await p.waitForTimeout(400);
+ const fit=await p.evaluate(()=>{
+   const bounds=id=>document.querySelector(id).getBoundingClientRect();
+   const name=bounds('.modeTile.center strong'), art=bounds('.modeTile.center canvas');
+   return art.height>60 && art.top>=0 && name.bottom<=bounds('#modeHelp').top &&
+     name.left>0 && name.right<=innerWidth;
+ });
+ assert(fit,'Picker fits '+width+'×'+height);await back();
  await wave();
  const layout=await p.evaluate(()=>{const box=document.querySelector('#handsBox');return [box.scrollHeight-box.clientHeight,document.documentElement.scrollWidth-innerWidth]});
  assert.deepEqual(layout,[0,0]);
  await back();
 }
 assert.deepEqual(errors,[]);
-console.log('PASS migration, touch-free menus, spelling, notes, tasks, timers, lab, clipboard, settings, Orbit, optional speech, sizing');
+console.log('PASS seven modes, cancel, expiry, timer continuity, touch-free menus, spelling, notes, tasks, lab, clipboard, settings, Orbit, optional speech, sizing');
 }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1;});

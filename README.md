@@ -7,7 +7,17 @@ Aatmn is a dock app for the Sony Xperia Z Ultra C6802 running Android 5.1.1. It 
 1. Copy the [signed Aatmn APK](https://github.com/saikisri97/Aatmn/releases/latest/download/Aatmn.apk) to the phone’s Downloads folder or a microSD card. If the USB port is in use, reconnect the OTG mouse after the transfer.
 2. Open the APK in the phone’s file manager. If prompted, enable **Settings → Security → Unknown sources** for the installation, then restore its previous setting.
 3. Choose **Update** if Jarvis Desk or Jarvis OS is already installed. Aatmn uses the same package and signing certificate. Uninstalling clears saved data. Browser notes live in separate storage.
-4. Launch Aatmn once on Wi-Fi. Dashboard 4 enables hand controls if the phone has a proximity sensor and turns on opening when connected to power. Any charger can trigger it. It also requests a launch after reboot on external power. You may need to unlock the phone first. The top-right sliders let you change these defaults.
+4. Launch Aatmn once on Wi-Fi. Dashboard 4 and later enable hand controls if the phone has a proximity sensor and turn on opening when connected to power. Any charger can trigger it. It also requests a launch after reboot on external power. You may need to unlock the phone first. The top-right sliders let you change these defaults.
+
+## Switch modes with your hand
+
+When **Hold 1 s for modes** appears on Home or Desk, the Dashboard 5 switcher is ready. Close any open menus. From any mode, cover the sensor beside the earpiece until you see **Release for modes** and lift your hand. The carousel starts on the current mode.
+
+1. Make a short pass to highlight the next mode. Uncover the sensor fully between passes.
+2. Hold for 1–2 seconds and release to enter the highlighted mode.
+3. To cancel, hold for 2.5–3 seconds and release, or wait 10 seconds. Browsing leaves your timer and active clipboard session intact.
+
+For a quick test from Home, hold, wave once and hold again. The companion should appear in a chef hat. A long hold from this view returns home. If Android speech recognition is available, choose **Speak** and say “Modes”, “Kitchen mode” or “Good night”. For setup and desktop previews, click the Aatmn logo, then use the arrow keys and Enter or Escape.
 
 ## Use Aatmn without a mouse
 
@@ -19,11 +29,14 @@ If Android offers speech recognition, choose **Speak** and say “Focus for 20 m
 
 Keep the OTG mouse for setup, system permission dialogs and Android installations. The dashboard can’t unlock Android or dismiss a system prompt.
 
-## Try the four views
+## Try the seven modes
 
-- **Companion** follows the pointer, waves when clicked, dozes in low light, reacts to a sudden movement and celebrates completed work. Pass a hand near the earpiece to greet it. Motion sensitivity depends on the desk and dock.
+- **Home** shows the companion. It follows the pointer, waves when clicked, dozes in low light, reacts to a sudden movement and celebrates completed work. Motion sensitivity depends on the desk and dock.
   - **Orbit 03** plays once when the updated phone is idle on Companion, unless reduced motion is enabled. Choose **Launch** or run the command “orbit” to replay the 15-second flight. Click the sky or briefly cover the proximity sensor near the earpiece for a barrel roll. Choose **Return** or press Back to land early.
 - **Desk** stores a next step, searchable notes and timer state on the phone. Try “Next check the figures”, “Focus for 40 minutes”, “Pause”, “Resume timer”, “Stop timer”, “Break”, “Remember to send the draft”, “Where was I?” or “Find draft”. The timer restores after reopening. Keep Aatmn visible for the completion vibration. The daily total counts completed focus sessions. **Speak** appears when Android offers a speech recognizer. The external service may send audio online.
+- **Kitchen** provides cooking timers from 1 to 45 minutes through **Wave → Timer**. Camera recognition and grocery tracking are future features.
+- **Health** offers 2, 5 and 10 minute stretch breaks. All modes share a single timer, so switching leaves a running or paused countdown in place.
+- **Night** shows a sleeping companion with a dim clock or the active countdown. The dimming applies only to Aatmn.
 - **Sensor lab** graphs vibration, light, proximity, magnetic field, angular speed and acceleration. Vibration shows the largest change between accelerometer samples in each display interval. Click a channel to see its trace. Freeze a reading to inspect it or reset the history. A dash means no reading yet. These short histories stay in memory.
 - **Clipboard** shares text, links and code snippets, up to 64 KiB, with a browser on the same private Wi-Fi. Follow the pairing steps below.
 

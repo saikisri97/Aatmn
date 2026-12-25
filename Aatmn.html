@@ -327,12 +327,65 @@ main[data-view="clipboard"] #waveBar { display:none; }
   #handsKeys button { width:calc(50% - 8px); }
   #waveBar span { display:none; }
 }
+
+/* The picker is independent of the current view until the user releases to select. */
+button.brand { background:none; padding:0; color:inherit; }
+button.brand:after { content:""; width:6px; height:6px; border-right:2px solid #7fa8b4; border-bottom:2px solid #7fa8b4; transform:rotate(45deg); margin:-4px 0 0 5px; }
+main[data-mode="night"] { opacity:.58; }
+main[data-mode="night"] #hello { color:#b6c4ff; font-size:8vw; font-size:clamp(42px,8vw,82px); font-weight:400; }
+main[data-mode="night"] #buddyFocus { display:none; }
+main[data-mode="kitchen"] #buddyFocus { background:#ffc080; color:#301903; }
+main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
+#modePicker { position:fixed; z-index:5; left:0; right:0; top:0; bottom:0; display:flex; flex-direction:column;
+  background:#06111b; overflow:hidden; padding:0 4vw; text-align:center; }
+#modeTop { display:flex; align-items:center; justify-content:space-between; height:13vh; min-height:42px; z-index:1; }
+#modeTop strong { color:#b5cfdc; font-size:14px; letter-spacing:2px; font-weight:600; }
+#modeClose { font-size:15px; color:#c1d9e7; padding:0 8px; }
+#modeStage { position:relative; flex:1; min-height:0; max-width:1100px; width:100%; margin:0 auto; }
+.modeTile { position:absolute; width:42%; height:100%; top:0; left:29%; padding:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; opacity:0; pointer-events:none; background:none; border-radius:20px;
+  transition:transform .35s ease,opacity .28s ease; }
+.modeTile:hover,.modeTile:active { background:none; }
+.modeTile canvas { display:block; min-height:0; object-fit:contain; height:calc(100% - 13vh); max-width:100%; }
+.modeTile strong { font-size:7.3vh; line-height:1.15; font-weight:600; letter-spacing:-.03em; }
+.modeTile span { margin-top:1vh; font-size:3.3vh; color:#c4d9e8; font-weight:400; }
+.modeTile.center { opacity:1; z-index:1; pointer-events:auto; transform:translateX(0) scale(1); }
+.modeTile.left,.modeTile.right { opacity:.57; pointer-events:auto; }
+.modeTile.left { transform:translateX(-78%) scale(.66); }
+.modeTile.right { transform:translateX(78%) scale(.66); }
+.modeTile.left span,.modeTile.right span { visibility:hidden; }
+.modeTile.farLeft { transform:translateX(-145%) scale(.44); }
+.modeTile.farRight { transform:translateX(145%) scale(.44); }
+#modePicker.resting .modeTile { transition:none; }
+#modeDots { display:flex; align-items:center; justify-content:center; height:9vh; }
+#modeDots i { background:#374e61; width:7px; height:7px; margin:0 5px; border-radius:6px; }
+#modeDots .current { width:26px; }
+#modeHelp { height:14vh; min-height:42px; display:flex; justify-content:space-around; align-items:center; color:#aec6d7;
+  border-top:1px solid #263746; font-size:16px; }
+#modeHelp b { color:#e7f6ff; font-weight:600; }
+#modeLife { position:absolute; left:0; bottom:0; height:3px; width:100%; transform-origin:left; }
+#modeGlow { position:absolute; left:0; top:0; right:0; bottom:0; pointer-events:none; }
+#modePicker:not([hidden]) ~ #holdCue { bottom:auto; top:2vh; padding:7px 15px; font-size:16px; }
+@media(max-height:430px),(max-width:740px) {
+  #modeHelp { font-size:14px; }
+  #modeTop strong { font-size:12px; }
+  .modeTile strong { font-size:26px; }
+  .modeTile span { font-size:13px; }
+}
+@media(orientation:portrait) {
+  .modeTile canvas { height:40%; }
+  .modeTile strong { font-size:5.5vw; }
+  .modeTile span { font-size:15px; }
+  #modeHelp { font-size:13px; }
+  #modeHelp b { display:block; }
+}
+@media(prefers-reduced-motion:reduce) { .modeTile { transition:none; } }
 </style>
 </head>
 <body>
 <main>
 <header>
-  <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>AATMN</div>
+  <button class="brand" id="modes" aria-label="Switch mode" title="Switch mode"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>AATMN</button>
   <nav aria-label="Views">
     <button id="companionTab">Companion</button>
     <button id="deskTab">Desk</button>
@@ -451,6 +504,14 @@ main[data-view="clipboard"] #waveBar { display:none; }
 </footer>
 <div id="storage" role="alert" hidden>Storage unavailable. Changes may be lost when you close Aatmn.</div>
 </main>
+<section id="modePicker" hidden role="dialog" aria-modal="true" aria-label="Switch mode">
+  <div id="modeGlow"></div>
+  <div id="modeTop"><strong>SWITCH MODE</strong><button class="bare" id="modeClose">Cancel ×</button></div>
+  <div id="modeStage" aria-live="polite"></div>
+  <div id="modeDots" aria-hidden="true"></div>
+  <div id="modeHelp"><span><b>Wave</b> for next</span><span><b>Hold 1 s</b> to enter</span><span><b>Hold 2.5 s</b> to cancel</span></div>
+  <div id="modeLife"></div>
+</section>
 <section id="handsMenu" hidden role="dialog" aria-modal="true" aria-labelledby="handsTitle">
   <div id="handsBox">
     <div class="row"><h2 id="handsTitle"></h2><button class="bare" id="handsBack">Back</button></div>
@@ -492,7 +553,7 @@ main[data-view="clipboard"] #waveBar { display:none; }
         <label><input id="auto" type="checkbox">Open when connected to power</label>
         <p>Also opens after a restart on power. The display stays awake while Aatmn is visible and plugged in.</p>
         <label><input id="gesture" type="checkbox">Hand controls</label>
-        <p id="sensorHint">Cover the earpiece sensor and release. Wave to open controls or move. Hold for 1 second to choose, or 2.5 seconds to go back.</p>
+        <p id="sensorHint">Cover the earpiece sensor and release. Wave for controls or hold 1 second for modes. Wave to move, hold 1 second to choose or 2.5 seconds to go back.</p>
       </div>
       <p id="help">Try “Focus for 40 minutes”, “Next check the figures”, “Remember to send the draft”, “Where was I?” or “Find draft”.</p>
       <p id="voiceHelp"></p>
@@ -542,7 +603,7 @@ main[data-view="clipboard"] #waveBar { display:none; }
   }
 
   function hint() {
-    if (handsOn()) return 'Wave to move · Hold 1 s to choose · Hold 2.5 s for Back';
+    if (handsOn()) return 'Near the earpiece · Hold 2.5 s for Back';
     return 'Try “Focus for 20 minutes” or “Find draft”';
   }
 
@@ -565,6 +626,7 @@ main[data-view="clipboard"] #waveBar { display:none; }
   }
 
   window.closeDeskPanel = function () {
+    if (picker) { closePicker(); return true; }
     if (handMenu) { handBack(); return true; }
     if (flight) { land(); return true; }
     if (!panel) {
@@ -581,6 +643,14 @@ main[data-view="clipboard"] #waveBar { display:none; }
     if (event.target === this) window.closeDeskPanel();
   };
   document.onkeydown = function (event) {
+    if (picker) {
+      if (event.keyCode===27) closePicker();
+      else if (event.keyCode===13 || event.keyCode===32) chooseMode();
+      else if (event.keyCode===37 || event.keyCode===39 || event.keyCode===9) stepMode(event.keyCode===37 || event.shiftKey ? -1 : 1);
+      else return;
+      event.preventDefault();
+      return;
+    }
     if (handMenu) {
       if (event.keyCode === 27) handBack();
       else if (event.keyCode === 13 || event.keyCode === 32) selectHand();
@@ -902,12 +972,16 @@ main[data-view="clipboard"] #waveBar { display:none; }
 
   function run(raw) {
     var command = raw.trim().replace(/^(?:hey\s+)?(?:aatmn|jarvis)[\s,]+/i, '');
+    if (modeCommand(command)) return true;
     if (/^(?:launch|orbit|blast off)[.!]?$/i.test(command)) { launch(); return true; }
     var duration = /^(focus|break|(?:start|set)(?: a)? timer|timer)(?: for)?\s+(\d{1,3})(?:\s*-?\s*(?:minutes?|mins?|m))?[.!]?$/i.exec(command);
     var note = /^(?:remember|save note)\s+(.+)$/i.exec(command);
     var search = /^find\s+(.+)$/i.exec(command);
     var next = /^next(?: step)?[,:]?\s+(.+)$/i.exec(command);
-    if (duration) return start(Number(duration[2]), duration[1].toLowerCase() === 'break' ? 'Break' : 'Focus');
+    if (duration) {
+      var type=duration[1].toLowerCase();
+      return start(Number(duration[2]),type==='break'?'Break':type==='focus'?'Focus':timerKind());
+    }
     if (/^focus[.!]?$/i.test(command)) return start(state.length, 'Focus');
     if (/^break[.!]?$/i.test(command)) return start(5, 'Break');
     if (note) return remember(note[1]);
@@ -1031,12 +1105,20 @@ main[data-view="clipboard"] #waveBar { display:none; }
       finishVoice(value);
     } else if (type === 'sensorError') {
       byId('gesture').checked = false;
+      closePicker();
       hideHand();
       refreshHands();
       byId('sensorHint').textContent = 'The proximity sensor could not start.';
     } else if (type === 'cover' && flight) {
-      if (!flight.covered) barrelRoll();
-      flight.covered=false;
+      clearHold();
+      if (handsOn() && Number(value)>=holdChoose) {
+        land();
+        ignoreCoverUntil=0;
+        if (Number(value)<holdBack) openPicker();
+      } else {
+        if (!flight.covered) barrelRoll();
+        flight.covered=false;
+      }
     } else if (type === 'cover' && screen !== 'lab') {
       clearHold();
       handEvent(Number(value));
@@ -1079,6 +1161,7 @@ main[data-view="clipboard"] #waveBar { display:none; }
 
   var queuedLabel = '';
   function updateBlocker() {
+    if (picker) return 'Waiting for the mode selector to close.';
     if (handMenu || holdStart) return 'Waiting for hand controls to close.';
     if (flight) return 'Waiting for Aatmn to land.';
     if (state.endsAt || state.paused) return 'Waiting for the timer to end.';
@@ -1131,16 +1214,132 @@ main[data-view="clipboard"] #waveBar { display:none; }
   var lastFrame = 0, lastMessage = '';
   var views = ['companion','desk','lab','clipboard'];
 
+  // A mode can reuse the companion view without resetting timers or opening a new activity.
+  var modes = [
+    {id:'companion', name:'Home', detail:'Companion & Orbit', color:'#71f4da'},
+    {id:'kitchen', name:'Kitchen', detail:'Cooking timers', color:'#ffc184'},
+    {id:'desk', name:'Desk', detail:'Focus & notes', color:'#81caff'},
+    {id:'health', name:'Health', detail:'Stretch breaks', color:'#ff9fbc'},
+    {id:'night', name:'Night', detail:'Dim clock', color:'#c0b3ff'},
+    {id:'lab', name:'Sensor lab', detail:'Live readings', color:'#b6f282'},
+    {id:'clipboard', name:'Clipboard', detail:'Share over Wi-Fi', color:'#ffda7c'}
+  ];
+  var modeNames = modes.map(function(m) { return m.id; });
+  var mode = 'companion', picker = null;
+  var stage = byId('modeStage'), dots = byId('modeDots');
+
+  function updatePicker() {
+    var center=picker.index, item=modes[center];
+    byId('modeGlow').style.background='radial-gradient(ellipse at 50% 42%, '+item.color+' 0%, transparent 60%)';
+    byId('modeGlow').style.opacity='.16';
+    byId('modeLife').style.backgroundColor=item.color;
+    modes.forEach(function (m,i) {
+      var tile=stage.children[i], dot=dots.children[i], delta=i-center;
+      if (delta>modes.length/2) delta-=modes.length;
+      if (delta<-modes.length/2) delta+=modes.length;
+      var position=delta<-1?'farLeft':delta===-1?'left':delta===0?'center':delta===1?'right':'farRight';
+      tile.className='modeTile '+position;
+      tile.setAttribute('aria-hidden',Math.abs(delta)>1?'true':'false');
+      tile.setAttribute('aria-pressed',delta===0?'true':'false');
+      dot.className=delta===0?'current':'';
+      dot.style.backgroundColor=delta===0?item.color:'';
+    });
+    picker.last=Date.now();
+    byId('modeLife').style.transform='scaleX(1)';
+  }
+
+  function openPicker() {
+    if (picker || panel || handMenu || listening || flight) return;
+    if (document.activeElement===input) input.blur();
+    picker={index:modeNames.indexOf(mode)};
+    var box=byId('modePicker');
+    box.className='resting';
+    box.hidden=false;
+    if (!stage.children.length) {
+      modes.forEach(function (m,i) {
+        var tile=document.createElement('button'), picture=document.createElement('canvas');
+        var label=document.createElement('strong'), detail=document.createElement('span');
+        picture.width=360;
+        picture.height=315;
+        label.textContent=m.name;
+        label.style.color=m.color;
+        detail.textContent=m.detail;
+        tile.appendChild(picture);
+        tile.appendChild(label);
+        tile.appendChild(detail);
+        tile.tabIndex=-1;
+        tile.onclick=function () {
+          if (picker.index===i) chooseMode();
+          else { picker.index=i; updatePicker(); }
+        };
+        stage.appendChild(tile);
+        dots.appendChild(document.createElement('i'));
+        paintModeIcon(picture,m);
+      });
+    }
+    byId('modeHelp').hidden=!handsOn();
+    updatePicker();
+    window.requestAnimationFrame(function () { box.className=''; });
+    picker.timer=setInterval(function () {
+      // Keep the carousel still under a held hand, even near its timeout.
+      if (holdStart && Date.now()-holdStart<=3500) picker.last=Date.now();
+      var remaining=1-(Date.now()-picker.last)/10000;
+      if (remaining<=0) closePicker();
+      else byId('modeLife').style.transform='scaleX('+Math.min(1,remaining)+')';
+    },125);
+  }
+  function stepMode(direction) {
+    picker.index=(picker.index+direction+modes.length)%modes.length;
+    updatePicker();
+  }
+  function closePicker() {
+    if (!picker) return;
+    clearInterval(picker.timer);
+    picker=null;
+    byId('modePicker').hidden=true;
+    clearHold();
+    delayUpdate();
+  }
+  function chooseMode() {
+    var target=modes[picker.index];
+    closePicker();
+    if (target.id!==mode) switchTo(target.id);
+    say(target.name+' · '+target.detail);
+  }
+  byId('modes').onclick=openPicker;
+  byId('modeClose').onclick=closePicker;
+
+  function modeCommand(words) {
+    var command=words.toLowerCase().replace(/[.!?]+$/,'').trim();
+    if (/^(?:switch |show |change )?modes?$/.test(command)) { openPicker(); return true; }
+    var name=command.replace(/^(?:switch to |go to |show |open |go )/,'').replace(/ mode$/,'');
+    if (/^(?:let[’']?s cook|cooking)$/.test(name)) name='kitchen';
+    if (name==='good night') name='night';
+    if (name==='home') name='companion';
+    if (name==='sensor lab' || name==='sensors') name='lab';
+    if (modeNames.indexOf(name)===-1) return false;
+    switchTo(name);
+    say(modes[modeNames.indexOf(name)].name+' mode');
+    return true;
+  }
+
   function switchTo(name) {
-    if (views.indexOf(name) < 0) return;
+    if (modeNames.indexOf(name)<0) return;
+    closePicker();
     if (flight) land();
     if (panel) window.closeDeskPanel();
-    screen = name;
-    document.querySelector('main').setAttribute('data-view', name);
+    mode=name;
+    screen=views.indexOf(name)<0 ? 'companion' : name;
+    lastMessage='';
+    var main=document.querySelector('main');
+    main.setAttribute('data-view',screen);
+    main.setAttribute('data-mode',mode);
+    byId('companionTab').textContent=screen==='companion' && mode!==screen ? modes[modeNames.indexOf(mode)].name : 'Companion';
+    byId('launch').hidden=mode!=='companion';
     views.forEach(function (item) {
-      byId(item).hidden = item !== name;
+      byId(item).hidden = item !== screen;
       var tab = byId(item + 'Tab');
-      if (item === name) tab.setAttribute('aria-current', 'page');
+      if (item === screen) tab.setAttribute('aria-current', 'page');
       else tab.removeAttribute('aria-current');
     });
     near = false;
@@ -1164,6 +1363,7 @@ main[data-view="clipboard"] #waveBar { display:none; }
   }
   function moodAt(now) {
     if (listening) return 'listen';
+    if (mode==='night') return 'sleep';
     if (reactionUntil > now) return reaction;
     if (near) return 'hello';
     if (state.endsAt && state.kind === 'Focus') return 'focus';
@@ -1184,7 +1384,18 @@ main[data-view="clipboard"] #waveBar { display:none; }
       var left = Math.max(0, Math.ceil((state.paused || state.endsAt - now.getTime()) / 1000));
       hello = Math.floor(left / 60) + ':' + two(left % 60);
       time += '   ·   ' + (state.paused ? 'Paused' : state.kind);
-      thought = state.step || (state.kind === 'Break' ? 'Time to stretch.' : 'Focus session in progress.');
+      thought = state.kind==='Focus' ? state.step || 'Focus session in progress.' :
+        state.kind==='Cooking' ? 'Cooking timer' : 'Time to stretch.';
+    } else if (mode==='kitchen') {
+      hello='Kitchen';
+      thought=state.completed && state.kind==='Cooking' ? 'Cooking timer complete.' : 'Choose a cooking timer.';
+    } else if (mode==='health') {
+      hello='Stretch break';
+      thought=state.completed && state.kind==='Stretch' ? 'Break complete.' : 'Take a moment away from the desk.';
+    } else if (mode==='night') {
+      hello=two(hours)+':'+two(now.getMinutes());
+      time=days[now.getDay()]+', '+now.getDate()+' '+months[now.getMonth()];
+      thought='Good night.';
     } else if (mood === 'celebrate') hello = 'Nicely done!';
     else if (mood === 'hello') hello = 'Hello there!';
     else if (mood === 'knock') hello = 'Felt that!';
@@ -1197,13 +1408,19 @@ main[data-view="clipboard"] #waveBar { display:none; }
     byId('moment').textContent = time;
     byId('hello').textContent = hello;
     byId('thought').textContent = thought;
-    byId('buddyFocus').textContent = state.endsAt ? 'Pause' : state.paused ? 'Resume' : 'Start focus';
-    byId('buddyTask').textContent = active ? 'End timer' : state.step ? 'View task' : 'Set next step';
+    byId('buddyFocus').textContent = state.endsAt ? 'Pause' : state.paused ? 'Resume' :
+      mode==='kitchen' ? 'Set timer' : mode==='health' ? 'Start break' : 'Start focus';
+    byId('buddyTask').textContent = active ? 'End timer' : mode!=='companion' ? 'Modes' :
+      state.step ? 'View task' : 'Set next step';
   }
 
-  byId('buddyFocus').onclick = toggle;
+  byId('buddyFocus').onclick = function () {
+    if (!state.endsAt && !state.paused && (mode==='kitchen' || mode==='health')) timerMenu();
+    else toggle();
+  };
   byId('buddyTask').onclick = function () {
     if (state.endsAt || state.paused) stop();
+    else if (mode!=='companion') openPicker();
     else byId('step').click();
   };
   byId('buddy').onclick = function () { react('hello', 3); };
@@ -1286,7 +1503,11 @@ main[data-view="clipboard"] #waveBar { display:none; }
     oval(0,315,59 - bob,6,'rgba(110,228,228,.09)');
     brush.save();
     brush.translate(0, bob);
-    paintBuddy(t, mood, scale, gaze, tilt, 0);
+    if (mode==='kitchen' || mode==='night') {
+      brush.translate(0,32);
+      brush.scale(.9,.9);
+    }
+    paintBuddy(t, mood, scale, gaze, tilt, 0,modes[modeNames.indexOf(mode)]);
     brush.restore();
     if (mood === 'celebrate') {
       for (var n=0;n<18;n++) {
@@ -1300,11 +1521,113 @@ main[data-view="clipboard"] #waveBar { display:none; }
     }
   }
 
-  function paintBuddy(t, mood, scale, gaze, tilt, wings) {
+  // Render small portraits once. Waving moves the three visible tiles with CSS transforms.
+  function paintModeIcon(canvas, item) {
+    var previous=brush;
+    brush=canvas.getContext('2d');
+    try {
+      brush.setTransform(.9,0,0,.9,180,0);
+      var tint=item.color;
+      brush.strokeStyle=tint;
+      brush.globalAlpha=.21;
+      brush.lineWidth=1.6;
+      brush.beginPath();
+      brush.arc(0,170,146,0,Math.PI*2);
+      brush.stroke();
+      brush.globalAlpha=.46;
+      for (var i=0;i<32;i++) {
+        var angle=i*Math.PI/16;
+        oval(157*Math.sin(angle),170+157*Math.cos(angle),1.7,1.7,tint);
+      }
+      brush.globalAlpha=1;
+      star(-133,66,12,tint);
+      star(151,192,9,tint);
+      star(107,46,6,tint);
+      brush.translate(0,20);
+      brush.scale(.9,.9);
+      paintBuddy(1.6,item.id==='night'?'sleep':item.id==='companion'?'hello':'idle',.85,0,0,0,item);
+    } finally { brush=previous; }
+  }
+
+  function headgear(id,tint) {
+    brush.save();
+    if (id==='kitchen') {
+      brush.translate(-14,-72);
+      brush.rotate(-.11);
+      var white=shade(0,-71,0,18,['#ffffff','#fff9ec','#cfdce8','#8eaabf']);
+      capsule(-56,-46,112,62,18,white);
+      var puff=shade(0,-1,0,1.3,['#ffffff','#fff9ec','#cfdce8']);
+      oval(-44,-36,31,26,puff);
+      oval(44,-36,31,26,puff);
+      oval(0,-49,39,32,puff);
+      curve(-21,-37,-20,-14,-13,-6,4,'#b7c8d8');
+      curve(21,-37,20,-14,13,-6,4,'#b7c8d8');
+      capsule(-57,-2,114,17,7,shade(0,-2,0,15,['#ffe0ae','#ff9055']));
+    } else if (id==='night') {
+      brush.beginPath();
+      brush.moveTo(-89,-48);
+      brush.bezierCurveTo(-40,-176,95,-140,123,-57);
+      brush.quadraticCurveTo(85,-83,76,-47);
+      brush.closePath();
+      brush.fillStyle=shade(-41,-138,15,-42,['#dad3ff','#797bde','#433887']);
+      brush.fill();
+      curve(-88,-48,-8,-76,78,-46,21,'#dddfff');
+      oval(122,-55,16,16,'#ffe7b0');
+      star(-10,-94,15,'#fff5b4');
+      star(29,-100,8,'#fff5b4');
+    } else if (id==='health') {
+      curve(-95,-39,0,-59,95,-39,23,'#cf4671');
+      curve(-96,-43,0,-63,96,-43,17,tint);
+      curve(-97,-43,0,-63,97,-43,4,'#fff2eb');
+      brush.beginPath();
+      brush.moveTo(0,-33);
+      brush.bezierCurveTo(-39,-58,-9,-76,0,-60);
+      brush.bezierCurveTo(9,-76,39,-58,0,-33);
+      brush.fillStyle='#ff3866';
+      brush.fill();
+    } else if (id==='desk' || id==='lab') {
+      var lab=id==='lab';
+      curve(-13,0,0,-9,13,0,6,tint);
+      for (var side=-1;side<=1;side+=2) {
+        var x=side*41;
+        curve(side*74,-8,side*97,-17,side*108,-12,6,tint);
+        if (lab) capsule(x-35,-30,70,56,19,'rgba(100,246,152,.14)');
+        else oval(x,-2,31,31,'rgba(125,170,255,.09)');
+        brush.lineWidth=lab?7:4;
+        brush.strokeStyle=tint;
+        if (!lab) {
+          brush.beginPath();
+          brush.arc(x,-2,31,0,Math.PI*2);
+        }
+        brush.stroke();
+        curve(x-21,-11,x-18,-18,x-12,-19,3,'#d7fafd');
+      }
+    }
+    brush.restore();
+  }
+
+  function carryPad(color) {
+    brush.save();
+    brush.translate(74,248);
+    brush.rotate(-.18);
+    capsule(-35,-44,70,88,7,'#ad7555');
+    capsule(-33,-45,66,84,7,color);
+    capsule(-27,-39,54,71,4,'#fffae4');
+    capsule(-15,-50,30,17,5,'#677f95');
+    for (var row=0;row<3;row++) {
+      var y=-17+row*18;
+      curve(-20,y,-16,y+11,-9,y-4,4,'#449995');
+      capsule(-3,y-2,21,4,2,'#8090a2');
+    }
+    brush.restore();
+  }
+
+  function paintBuddy(t, mood, scale, gaze, tilt, wings, costume) {
     var sleeping = mood === 'sleep', smiling = mood === 'hello' || mood === 'celebrate';
     var alert = mood === 'knock' || mood === 'mail';
     brush.save();
-    if (sleeping) brush.globalAlpha = .68;
+    if (sleeping && brush===portraitBrush && mode!=='night') brush.globalAlpha = .68;
+    var tint=costume ? costume.color : '#73ffdf';
     var side;
     for (side = -1; side <= 1; side += 2) {
       brush.save();
@@ -1320,7 +1643,7 @@ main[data-view="clipboard"] #waveBar { display:none; }
     capsule(-21,238,42,27,12,'#102430');
     for (var k=0;k<4;k++) {
       var height = [7,17,12,7][k] + Math.sin(t*4 + k) * (mood === 'listen' ? 6 : 1);
-      capsule(-11+k*6,251-height/2,4,height,2,'#78f8e1');
+      capsule(-11+k*6,251-height/2,4,height,2,tint);
     }
     brush.save();
     brush.translate(gaze*6,136 + tilt*4 + (alert ? -5 : 0));
@@ -1328,7 +1651,7 @@ main[data-view="clipboard"] #waveBar { display:none; }
     for (side = -1; side <= 1; side += 2) {
       capsule(side*107-14,-19,30,58,14,'#375265');
       capsule(side*107-12,-18,26,51,13,shade(0,-18,0,34,['#e2eef2','#7393a6','#274358']));
-      capsule(side*116-3,-5,6,26,3,'#6cf1d8');
+      capsule(side*116-3,-5,6,26,3,tint);
     }
     shell(-108,-79,216,163,71);
     curve(-69,-62,-33,-82,35,-73,2,'rgba(255,255,255,.86)');
@@ -1338,9 +1661,10 @@ main[data-view="clipboard"] #waveBar { display:none; }
     capsule(-94,-54,188,116,52,shade(0,-53,0,60,['#142638','#070e1c','#142c39']));
     capsule(-90,-50,180,107,48,shade(-28,-53,3,33,['#355367','#112736','#07111c','#0c1a28']));
     curve(-73,-31,-54,-50,-15,-46,2,'rgba(215,250,255,.25)');
+    if (costume) headgear(costume.id,tint);
     brush.translate(gaze*10,tilt*8);
     var blink = Math.min(1, Math.abs((t % 4.7) - 2.6) * 9);
-    var eyeColor = mood === 'orbit' ? '#ffe68a' : sleeping ? '#7caaca' : alert ? '#ffce80' : '#73ffdf';
+    var eyeColor = mood === 'orbit' ? '#ffe68a' : sleeping ? '#a9b8ff' : alert ? '#ffce80' : tint;
     brush.shadowColor = eyeColor;
     brush.shadowBlur = 10 * scale;
     for (side = -1; side <= 1; side += 2) {
@@ -1362,6 +1686,7 @@ main[data-view="clipboard"] #waveBar { display:none; }
     else if (mood === 'listen') oval(0,22,7,5 + Math.sin(t*10)*3,eyeColor);
     else curve(-11,20,0,sleeping ? 21 : smiling ? 38 : 32,11,20,4,eyeColor);
     brush.restore();
+    if (costume && costume.id==='clipboard') carryPad(tint);
     brush.restore();
   }
 
@@ -1669,7 +1994,7 @@ main[data-view="clipboard"] #waveBar { display:none; }
   function firstFlight() {
     if (!phone || state.orbit03 || flight ||
         (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-    if (screen==='companion' && readyToUpdate() && document.activeElement!==input &&
+    if (mode==='companion' && readyToUpdate() && document.activeElement!==input &&
         Date.now()-lastInput>=2000) launch();
     else window.setTimeout(firstFlight,3000);
   }
@@ -1677,7 +2002,7 @@ main[data-view="clipboard"] #waveBar { display:none; }
   function animate(timestamp) {
     if (screen !== 'companion' || document.hidden) return;
     var interval = flight ? 38 : moodAt(Date.now()) === 'sleep' ? 150 : 50;
-    if (!panel && !handMenu && timestamp-lastFrame >= interval) {
+    if (!panel && !handMenu && !picker && timestamp-lastFrame >= interval) {
       lastFrame = timestamp;
       if (flight) {
         try { drawFlight(timestamp); }
@@ -1741,7 +2066,7 @@ main[data-view="clipboard"] #waveBar { display:none; }
 
   function receiveSensors(packet) {
     var raw = packet.split(',').map(function (v) { return v === '' ? null : Number(v); });
-    if (handsOn() && !flight && raw[1] !== null) watchHand(raw[1] === 1);
+    if (handsOn() && raw[1] !== null) watchHand(raw[1] === 1);
     if (screen === 'companion') {
       if (flight) {
         if (!near && raw[1] === 1) {
@@ -1969,7 +2294,7 @@ main[data-view="clipboard"] #waveBar { display:none; }
   }
   function refreshHands() {
     document.querySelector('main').className = handsOn() ? 'hands' : '';
-    byId('waveStatus').textContent = hasVoice ? 'Near the earpiece · Voice available' : 'Near the earpiece · Gestures only';
+    byId('waveStatus').textContent = 'Hold 1 s for modes' + (hasVoice ? ' · Voice available' : '');
     clearHold();
   }
   function clearHold() {
@@ -1999,21 +2324,31 @@ main[data-view="clipboard"] #waveBar { display:none; }
     byId('holdCue').hidden=false;
     byId('holdMeter').style.width=Math.min(100,age/holdBack*100)+'%';
     byId('holdText').textContent=age>3500 ? 'Too long · try again' :
-      age>=holdBack ? 'Release to go back' : !handMenu ? 'Release for controls' :
-      age>=holdChoose ? 'Release to choose' : 'Keep holding to choose';
+      age>=holdBack ? (picker?'Release to cancel':'Release to go back') :
+      panel ? 'Release to close' :
+      age>=holdChoose ? (picker?'Release for '+modes[picker.index].name:handMenu?'Release to choose':'Release for modes') :
+      picker || handMenu ? 'Keep holding to choose' : 'Keep holding for modes';
   }
   document.addEventListener('visibilitychange',function () {
     handArmed=false;
+    if (document.hidden) closePicker();
     clearHold();
   });
   function handEvent(ms) {
     if (!handsOn() || flight || listening || document.hidden || Date.now()<ignoreCoverUntil ||
         !(ms>=100 && ms<=3500)) return;
     delayUpdate();
+    if (picker) {
+      if (ms>=holdBack) closePicker();
+      else if (ms>=holdChoose) chooseMode();
+      else stepMode(1);
+      return;
+    }
     if (ms>=holdBack) { handBack(); return; }
     if (!handMenu) {
       if (panel) { window.closeDeskPanel(); return; }
-      openHands();
+      if (ms>=holdChoose) openPicker();
+      else openHands();
     } else if (ms<holdChoose) moveHand();
     else selectHand();
   }
@@ -2023,7 +2358,7 @@ main[data-view="clipboard"] #waveBar { display:none; }
       hideHand();
       if (previous) previous();
     } else if (panel) window.closeDeskPanel();
-    else if (screen!=='companion') switchTo('companion');
+    else if (mode!=='companion') switchTo('companion');
   }
   function hideHand() {
     clearTimeout(handTimeout);
@@ -2084,9 +2419,11 @@ main[data-view="clipboard"] #waveBar { display:none; }
     } else if (screen==='clipboard') {
       items.push([clipActive?'Session actions':'Start sharing',sharingMenu]);
     } else {
-      items.push(['Timer',timerMenu],['Launch Orbit',launch],['Notebook',notebook],['Next step',stepMenu]);
+      items.push(['Timer',timerMenu]);
+      if (mode===screen) items.push(['Launch Orbit',launch]);
+      items.push(['Notebook',notebook],['Next step',stepMenu]);
     }
-    if (screen!=='companion') items.push(['Companion',view('companion')]);
+    if (mode!=='companion') items.push(['Companion',view('companion')]);
     if (screen!=='desk') items.push(['Desk',view('desk')]);
     if (screen!=='lab') items.push(['Sensor lab',view('lab')]);
     if (screen!=='clipboard') items.push(['Clipboard',view('clipboard')]);
@@ -2110,6 +2447,9 @@ main[data-view="clipboard"] #waveBar { display:none; }
       '\n'+byId('trend').textContent,openHands);
     handMenu.settings=true;
   }
+  function timerKind() {
+    return mode==='kitchen'?'Cooking':mode==='health'?'Stretch':'Focus';
+  }
   function timerMenu() {
     var items=[];
     if (state.endsAt || state.paused) {
@@ -2118,10 +2458,12 @@ main[data-view="clipboard"] #waveBar { display:none; }
         if (state.endsAt===running && state.paused===paused) toggle();
       }],['End timer',function () { confirmHand('End this timer?',stop,timerMenu); }]);
     } else {
-      [25,5,15,45,50].forEach(function (n) {
-        items.push([n+' min focus',function () { start(n,'Focus'); }]);
+      var kind=timerKind();
+      var choices=kind==='Cooking' ? [1,3,5,8,10,15,20,30,45] : kind==='Stretch' ? [2,5,10] : [25,5,15,45,50];
+      choices.forEach(function (n) {
+        items.push([n+' min '+kind.toLowerCase(),function () { start(n,kind); }]);
       });
-      items.push(['5 min break',function () { start(5,'Break'); }]);
+      if (kind==='Focus') items.push(['5 min break',function () { start(5,'Break'); }]);
     }
     menu('Timer',items,'',openHands);
   }
@@ -2247,10 +2589,7 @@ main[data-view="clipboard"] #waveBar { display:none; }
       }
       var words=text.replace(/^(?:hey\s+)?(?:aatmn|jarvis)[\s,]+/i,'').replace(/[.!?]+$/,'').trim();
       var command=words.toLowerCase();
-      if (/^(home|companion|go home)$/.test(command)) return switchTo('companion');
-      if (/^(desk|show desk)$/.test(command)) return switchTo('desk');
-      if (/^(sensors|sensor lab|show sensors)$/.test(command)) return switchTo('lab');
-      if (/^(clipboard|open clipboard)$/.test(command)) return switchTo('clipboard');
+      if (modeCommand(command)) return;
       if (/^(notebook|notes|show notes|open notes)$/.test(command)) return notebook();
       if (/^find .+/.test(command)) return readNotes(words.slice(5),0,0);
       if (/^(settings|desk settings)$/.test(command)) return dockSettings();
@@ -2271,7 +2610,10 @@ main[data-view="clipboard"] #waveBar { display:none; }
 
 
   views.forEach(function (name) {
-    byId(name+'Tab').onclick = function () { switchTo(name); };
+    byId(name+'Tab').onclick = function () {
+      if (name==='companion' && screen==='companion' && mode!==screen) openPicker();
+      else switchTo(name);
+    };
   });
   setupDock();
   switchTo(state.endsAt || state.paused ? 'desk' : 'companion');
