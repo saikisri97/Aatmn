@@ -17,6 +17,7 @@ import javax.net.ssl.TrustManagerFactory;
 /** Fixed endpoints. Retain hostname checks, reject redirects and never use a WebView for downloads. */
 final class UpdateSource {
     private static final String RELEASE = "https://raw.githubusercontent.com/saikisri97/Aatmn/main/release/Aatmn.";
+    private static final String VOCABULARY = "https://raw.githubusercontent.com/saikisri97/Aatmn/vocabulary-feed/german.json";
     private final SSLSocketFactory github;
     private String etag;
 
@@ -37,6 +38,33 @@ final class UpdateSource {
             return download(apk, force, github);
         } catch (SSLHandshakeException otherIssuer) {
             return download(apk, force, null); // try the platform trust store
+        }
+    }
+
+    byte[] fetchVocabulary() throws IOException {
+        URL url = new URL(VOCABULARY);
+        try {
+            return downloadVocabulary(url, github);
+        } catch (SSLHandshakeException otherIssuer) {
+            return downloadVocabulary(url, null);
+        }
+    }
+
+    private byte[] downloadVocabulary(URL url, SSLSocketFactory factory) throws IOException {
+        HttpsURLConnection http = (HttpsURLConnection) url.openConnection();
+        try {
+            if (factory != null) http.setSSLSocketFactory(factory);
+            http.setInstanceFollowRedirects(false);
+            http.setConnectTimeout(8000);
+            http.setReadTimeout(8000);
+            if (http.getResponseCode() != HttpURLConnection.HTTP_OK) {
+                throw new IOException("Vocabulary feed unavailable");
+            }
+            try (InputStream input = http.getInputStream()) {
+                return UpdateBundle.read(input, 128 * 1024);
+            }
+        } finally {
+            http.disconnect();
         }
     }
 

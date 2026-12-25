@@ -122,6 +122,26 @@ final class DeskUpdates {
         return source;
     }
 
+    private boolean vocabularyBusy;
+
+    void fetchVocabulary() {
+        if (closed || !foreground || vocabularyBusy || !wifi()) return;
+        vocabularyBusy = true;
+        worker.execute(() -> {
+            String result;
+            try {
+                result = new String(source().fetchVocabulary(), java.nio.charset.StandardCharsets.UTF_8);
+            } catch (IOException | GeneralSecurityException | RuntimeException error) {
+                result = "";
+            }
+            final String payload = result;
+            ui.post(() -> {
+                vocabularyBusy = false;
+                if (!closed && !payload.isEmpty()) desk.emit("vocabulary", payload);
+            });
+        });
+    }
+
     void check(final boolean manual) {
         if (closed || !foreground || busy || trial != null) return;
         if (signer == null) { status("Could not read the app signing certificate."); return; }

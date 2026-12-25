@@ -1,0 +1,64 @@
+"""Publish three days of German lessons from Kaikki's English Wiktionary export."""
+import datetime as dt
+import hashlib
+import json
+import sys
+
+ARTICLES = {"masculine": "der", "feminine": "die", "neuter": "das"}
+
+
+def lesson(entry):
+    word = entry.get("word", "")
+    if not word.isalpha() or not 3 <= len(word) <= 23:
+        return None
+    forms = entry.get("forms", [])
+    plural = next((f["form"] for f in forms if f.get("tags") == ["plural"]
+                   and f["form"].isalpha()), None)
+    if not plural:
+        return None
+    genitive = next((f["form"] for f in forms if f.get("tags") == ["genitive"]
+                     and f["form"].isalpha()), None)
+    for sense in entry.get("senses", []):
+        tags = set(sense.get("tags", []))
+        genders = tags & ARTICLES.keys()
+        if len(genders) != 1 or tags & {"obsolete", "offensive", "vulgar", "derogatory", "slang"}:
+            continue
+        gloss = next((g for g in sense.get("glosses", []) if 2 <= len(g) <= 80), "")
+        for sample in sense.get("examples", []):
+            example = sample.get("text", "")
+            translation = sample.get("translation") or sample.get("english") or ""
+            if (sample.get("type") == "example" and gloss and 8 <= len(example) <= 105
+                    and 4 <= len(translation) <= 105 and word in example
+                    and len(example.split()) >= 3 and example.rstrip().endswith((".", "!", "?"))):
+                gender = genders.pop()
+                grammar = f"{gloss} · {gender} noun · pl. die {plural}"
+                if genitive:
+                    grammar += f" · gen. {genitive}"
+                return [f"{ARTICLES[gender]} {word}", grammar, example, translation, word]
+    return None
+
+
+def main():
+    entries = {}
+    with open(sys.argv[1], encoding="utf-8") as source:
+        for line in source:
+            entry = json.loads(line)
+            if entry.get("lang_code") != "de" or entry.get("pos") != "noun":
+                continue
+            card = lesson(entry)
+            if card:
+                entries.setdefault(card[-1], card)
+    # Stable ordering keeps overlapping publication windows consistent.
+    pool = sorted(entries, key=lambda word: hashlib.sha256(word.encode()).digest())
+    if len(pool) < 144:
+        raise SystemExit(f"Only {len(pool)} complete entries; retaining the previous feed.")
+    day = (dt.datetime.now(dt.timezone.utc).date() - dt.date(1970, 1, 1)).days
+    first_slot = (day - 1) * 48
+    cards = [entries[pool[(first_slot + offset) % len(pool)]] for offset in range(144)]
+    with open(sys.argv[2], "w", encoding="utf-8") as target:
+        json.dump({"firstSlot": first_slot, "cards": cards}, target, ensure_ascii=False)
+    print(f"Published 144 half-hour slots from {len(pool)} German nouns.")
+
+
+if __name__ == "__main__":
+    main()

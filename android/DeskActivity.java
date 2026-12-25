@@ -210,6 +210,17 @@ public final class DeskActivity extends Activity {
         @JavascriptInterface public void checkUpdates() {
             runOnUiThread(() -> updates.check(true));
         }
+        @JavascriptInterface public void fetchVocabulary() {
+            runOnUiThread(() -> updates.fetchVocabulary());
+        }
+        @JavascriptInterface public String readVocabulary() {
+            return settings.getString("german-vocabulary", "");
+        }
+        @JavascriptInterface public void saveVocabulary(String payload) {
+            if (payload.length() <= 128 * 1024) {
+                settings.edit().putString("german-vocabulary", payload).apply();
+            }
+        }
         @JavascriptInterface public void refreshCalendar() {
             calendar.refreshNow();
         }

@@ -1,0 +1,47 @@
+name: Refresh German vocabulary
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/vocabulary.yml, scripts/german-feed.py]
+permissions:
+  contents: write
+concurrency: german-vocabulary-feed
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare dictionary download cache
+        run: echo "VOCAB_WEEK=$(date -u +%G-%V)" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/aatmn-nouns.jsonl
+          key: german-nouns-${{ env.VOCAB_WEEK }}
+      - name: Build and publish the lesson window
+        shell: bash
+        run: |
+          if [[ ! -s /tmp/aatmn-nouns.jsonl ]]; then
+            curl --fail --location --compressed --retry 2 --max-time 180 \
+              https://kaikki.org/dictionary/German/pos-noun/kaikki.org-dictionary-German-by-pos-noun.jsonl \
+              --output /tmp/aatmn-nouns.download
+            mv /tmp/aatmn-nouns.download /tmp/aatmn-nouns.jsonl
+          fi
+          python3 scripts/german-feed.py /tmp/aatmn-nouns.jsonl /tmp/german.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git ls-remote --exit-code origin refs/heads/vocabulary-feed; then
+            git fetch origin vocabulary-feed
+            git switch --detach FETCH_HEAD
+          else
+            git switch --orphan vocabulary-feed
+          fi
+          cp /tmp/german.json german.json
+          git add german.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Refresh German vocabulary feed'
+            git push origin HEAD:refs/heads/vocabulary-feed
+          fi

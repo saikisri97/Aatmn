@@ -310,8 +310,12 @@ main[data-mode="today"] { padding:2vh 3%; min-height:0; }
 .boardBody #weatherStrip,.boardBody #germanWeather { font-size:14px; line-height:1.6; margin:3vh 0 0; color:#b6bdd2; }
 .boardBody #weatherStrip>div { padding:1px 0; border:0; }
 .dailyGerman { margin:2vh 0 0; padding:8px 0 0; border-top:1px solid; text-align:left; font-size:12px; line-height:1.35; }
-.dailyGerman h3 { margin:0 0 3px; font-size:15px; }
+.dailyGerman h3 { margin:0 0 3px; font-size:18px; line-height:1.15; overflow-wrap:break-word; }
 .dailyGerman p { margin:2px 0; }
+.dailyGerman #dailyMeaning { font-weight:600; }
+.dailyGerman #dailyExample { margin-top:5px; }
+.dailyGerman #dailyTranslation,.dailyGerman #dailySource { opacity:.76; }
+.dailyGerman #dailySource { font-size:10px; }
 #locateWeather { font-size:11px; color:#aab1bf; min-height:30px; }
 .boardBottom a { color:#8f95a4; font-size:11px; text-decoration:none; }
 #weatherChecked { font-size:11px; color:#8f95a4; }
@@ -522,9 +526,11 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     <div class="germanClock"><small>GERMANY</small><strong id="germanyClock">--:--</strong>
       <section class="dailyGerman" id="dailyGerman" aria-label="German vocabulary">
         <h3 id="dailyWord" lang="de"></h3>
+        <p id="dailyMeaning"></p>
         <p id="dailyGrammar"></p>
         <p id="dailyExample" lang="de"></p>
         <p id="dailyTranslation"></p>
+        <p id="dailySource" hidden></p>
       </section>
       <p id="germanWeather">Weather loading…</p><button id="locateWeather" class="bare">Use phone location</button>
     </div>
@@ -1058,17 +1064,43 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     ['das Vorhaben', 'plan · neuter noun · plural: die Vorhaben', 'Das Vorhaben braucht noch Zeit.', 'The plan still needs time.'],
     ['gemeinsam', 'together or shared · adverb/adjective · adverb has no ending', 'Wir kochen heute gemeinsam.', 'We’re cooking together today.']
   ];
-  var germanWordSlot;
+  var germanWordSlot, vocabulary=null, nextVocabularyCheck=0;
+  function readVocabulary(payload) {
+    try {
+      var feed=JSON.parse(payload);
+      if (!feed || !Number.isSafeInteger(feed.firstSlot) ||
+          !Array.isArray(feed.cards) || feed.cards.length!==144) return null;
+      var valid=feed.cards.every(function(card) {
+        return Array.isArray(card) && card.length===5 && card.every(function(value) {
+          return typeof value==='string' && value.length>0 && value.length<=240;
+        });
+      });
+      return valid ? feed : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
   function showGermanWord(now) {
+    if (phone && phone.fetchVocabulary && now.getTime()>=nextVocabularyCheck && !document.hidden) {
+      nextVocabularyCheck=now.getTime()+15*60*1000;
+      phone.fetchVocabulary();
+    }
     var slot = Math.floor(now.getTime() / (30 * 60 * 1000));
     if (slot === germanWordSlot) return;
     germanWordSlot = slot;
-    var index = ((slot % germanWords.length) + germanWords.length) % germanWords.length;
-    var entry = germanWords[index];
+    var cards=vocabulary ? vocabulary.cards : germanWords;
+    var offset=slot-(vocabulary ? vocabulary.firstSlot : 0);
+    var index = ((offset % cards.length) + cards.length) % cards.length;
+    var entry = cards[index];
+    var grammar=entry[1].split(' · ');
     byId('dailyWord').textContent = entry[0];
-    byId('dailyGrammar').textContent = entry[1];
+    byId('dailyMeaning').textContent = grammar.shift();
+    byId('dailyGrammar').textContent = grammar.join(' · ');
     byId('dailyExample').textContent = entry[2];
     byId('dailyTranslation').textContent = entry[3];
+    byId('dailySource').hidden = !vocabulary;
+    byId('dailySource').textContent = vocabulary ? 'Wiktionary · '+entry[4]+' · CC BY-SA' : '';
   }
 
   function tick() {
@@ -1301,6 +1333,19 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     byId('trend').textContent = 'On power for ' + age + ' min · ' + chargeStart.level + '% → ' + chargeStart.last + '%';
   }
   window.deskEvent = function (type, value) {
+    if (type === 'vocabulary') {
+      var feed=readVocabulary(value);
+      var slot=Math.floor(Date.now()/(30*60*1000));
+      if (feed && slot>=feed.firstSlot && slot<feed.firstSlot+feed.cards.length &&
+          (!vocabulary || feed.firstSlot>=vocabulary.firstSlot)) {
+        vocabulary=feed;
+        if (phone && phone.saveVocabulary) phone.saveVocabulary(value);
+        germanWordSlot=null;
+        nextVocabularyCheck=Date.now()+6*60*60*1000;
+        if (mode==='today') showGermanWord(new Date());
+      }
+      return;
+    }
     if (type === 'updates') {
       var update = value.split('|');
       byId('buildLabel').textContent = update[1];
@@ -3199,6 +3244,7 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     };
   });
   setupDock();
+  if (phone && phone.readVocabulary) vocabulary=readVocabulary(phone.readVocabulary());
   if (phone && phone.setBedtime) phone.setBedtime(false);
   switchTo('today');
 

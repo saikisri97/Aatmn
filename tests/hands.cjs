@@ -72,6 +72,19 @@ await boot();await p.waitForTimeout(300);
 assert.equal(await p.getAttribute('main','data-mode'),'today');
 assert.match(await p.textContent('#germanyClock'),/^\d\d:\d\d$/);
 assert.match(await p.textContent('#indiaClock'),/^\d\d:\d\d$/);
+await p.evaluate(()=>{
+    const firstSlot=Math.floor(Date.now()/1800000);
+    const cards=Array.from({length:144},(_,i)=>[
+      'das Beispiel '+i,'example · neuter noun · pl. die Beispiele',
+      'Das ist ein Beispiel.','This is an example.','Beispiel'
+    ]);
+    deskEvent('vocabulary',JSON.stringify({firstSlot,cards}));
+});
+assert.equal(await p.textContent('#dailyWord'),'das Beispiel 0');
+assert.equal(await p.textContent('#dailyMeaning'),'example');
+assert.match(await p.textContent('#dailyGrammar'),/neuter noun/);
+await p.evaluate(()=>advance(1800000));
+await p.waitForFunction(()=>document.getElementById('dailyWord').textContent==='das Beispiel 1');
 await p.click('#themeToggle');
 assert(await p.evaluate(()=>document.body.classList.contains('light')));
 assert(!await p.isVisible('#handsMenu'));

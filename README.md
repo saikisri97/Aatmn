@@ -102,6 +102,20 @@ While plugged in, the dashboard keeps the display awake. Compare the starting an
 
 ## Automatic updates on the Xperia
 
+The German vocabulary panel uses a separate public data feed. A scheduled
+workflow publishes overlapping three-day windows to the `vocabulary-feed`
+branch. Aatmn 3.0 checks for new data on Wi-Fi while open and retains the most
+recent successful download for offline use. The current feed focuses on nouns
+with an article, plural, English meaning, and a translated usage example.
+Cards switch on the hour and half-hour. An expired offline feed repeats until
+the phone can refresh it.
+
+Vocabulary is adapted from [English Wiktionary](https://en.wiktionary.org/)
+via [Kaikki’s German data](https://kaikki.org/dictionary/German/). The last field
+in each feed row is the Wiktionary entry title for contributor attribution.
+Dictionary-derived cards are available under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
 Install Aatmn 2.2 or newer once, then leave it open on Wi-Fi. On launch, on return to the foreground and every five minutes while visible, Aatmn checks this repository’s `main` branch. GitHub’s cache may add a few minutes. The sliders in the top right open **Desk settings**. Use **Check now** to request a fresh check and see the dashboard revision.
 
 The companion, commands, layout, sensor graphs and clipboard browser page update automatically. Close settings and leave the app idle for at least ten seconds. Running or paused timers, drafts, open panels, speech, the sensor lab and active sharing postpone the switch. The phone loads the last working dashboard without Wi-Fi. Notes and timers stay in the app’s local storage.
