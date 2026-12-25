@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis OS · Clipboard</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#e9f4f8;background:#081119;font:16px/1.5 system-ui,sans-serif}
+main{width:calc(100% - 36px);max-width:640px;margin:6vh auto}
+h1{font-size:clamp(28px,6vw,42px);letter-spacing:-.04em;margin:12px 0}
+b{color:#69ebd2;letter-spacing:3px;font-size:13px}
+p,small{color:#9db6c6}
+label{display:block;font-weight:600;margin:24px 0 8px}
+input,textarea,pre{background:#10222f;border:1px solid #264153;border-radius:12px;width:100%;padding:14px;color:inherit;font:inherit}
+input{font-size:24px;letter-spacing:.15em}
+textarea{min-height:140px;resize:vertical;display:block}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:30vh;overflow:auto;user-select:all}
+button{background:#67e7d0;color:#082029;cursor:pointer;padding:12px 18px;font:inherit;font-weight:600;border:0;border-radius:10px;margin:12px 8px 0 0}
+.secondary{background:#1d3545;color:inherit}
+button:disabled{opacity:.5}
+#status{color:#83e5d6;min-height:1.5em}
+</style>
+</head>
+<body>
+<main>
+<b>JARVIS OS</b>
+<h1>Wireless clipboard</h1>
+<form id="pair">
+<p>Enter the eight digits shown on your Xperia.</p>
+<label for="code">Session code</label>
+<input id="code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="off" required autofocus>
+<button>Connect</button>
+</form>
+<section id="room" hidden>
+<label for="received">Shared text</label>
+<pre id="received" tabindex="0"></pre>
+<button id="copy" class="secondary">Copy text</button>
+<button id="clear" class="secondary">Clear shared text</button>
+<label for="draft">Send to the Xperia</label>
+<textarea id="draft" placeholder="Paste text, a link or a code snippet" maxlength="65536" spellcheck="false"></textarea>
+<button id="send">Send text</button>
+<button id="leave" class="secondary">Disconnect</button>
+</section>
+<p id="status" role="status"></p>
+<small>Use trusted Wi-Fi only. Text and the session code travel over unencrypted HTTP. Sharing ends on the Xperia after 15 minutes or when Jarvis leaves the foreground.</small>
+</main>
+<script>
+(function () {
+  'use strict';
+  function el(name) { return document.getElementById(name); }
+  var code = '', revision = -1, pending = null;
+  function report(message) { el('status').textContent = message; }
+  function display(text, version) {
+    revision = version;
+    el('received').textContent = text || 'Nothing shared yet.';
+    el('copy').disabled = el('clear').disabled = !text;
+  }
+  function leave(message) {
+    code = '';
+    if (pending) pending.abort();
+    pending = null;
+    display('', -1);
+    el('pair').hidden = false;
+    el('room').hidden = true;
+    el('code').value = el('draft').value = '';
+    report(message);
+  }
+  function exchange(text) {
+    var write = typeof text === 'string';
+    if (pending) {
+      if (!write) return;
+      pending.abort();
+    }
+    var req = pending = new XMLHttpRequest();
+    req.open('POST', write ? '/write' : '/read');
+    req.timeout = 6000;
+    req.setRequestHeader('X-Jarvis-Code', code);
+    if (write) req.setRequestHeader('X-Revision', String(revision));
+    req.onload = function () {
+      pending = null;
+      if (req.status === 409) {
+        report('The shared text changed. Review it before sending again.');
+        exchange();
+        return;
+      }
+      if (req.status === 413) return report('Text exceeds 64 KiB. Shorten it and try again.');
+      if (req.status !== 200) return leave(req.status === 403 ? 'Check the session code.' : 'Session ended.');
+      if (write) {
+        display(text, revision + 1);
+        if (el('draft').value === text) el('draft').value = '';
+        report(text ? 'Sent to Jarvis.' : 'Shared text cleared.');
+      } else {
+        var line = req.responseText.indexOf('\n');
+        if (line < 0) return leave('Session ended.');
+        var version = Number(req.responseText.slice(0, line));
+        if (revision !== version) {
+          if (revision === -1) report('Connected.');
+          else if (el('status').textContent.indexOf('Review') < 0) report('Shared text updated.');
+          display(req.responseText.slice(line + 1), version);
+        }
+        el('code').value = '';
+        el('pair').hidden = true;
+        el('room').hidden = false;
+      }
+    };
+    req.onerror = req.ontimeout = function () {
+      pending = null;
+      leave('Connection closed. Check the Xperia and reconnect.');
+    };
+    req.send(write ? text : null);
+  }
+  el('pair').onsubmit = function (event) {
+    event.preventDefault();
+    if (pending) return;
+    code = el('code').value;
+    exchange();
+  };
+  el('send').onclick = function () { if (el('draft').value) exchange(el('draft').value); };
+  el('clear').onclick = function () { exchange(''); };
+  el('leave').onclick = function () { leave('Disconnected.'); };
+  el('copy').onclick = function () {
+    var range = document.createRange();
+    range.selectNodeContents(el('received'));
+    var selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    var copied = false;
+    try { copied = document.execCommand('copy'); } catch (error) {}
+    report(copied ? 'Copied.' : 'Text selected. Use your device’s Copy command.');
+  };
+  setInterval(function () { if (code && !document.hidden) exchange(); }, 1800);
+  window.addEventListener('pagehide', function () { leave(''); });
+}());
+</script>
+</body>
+</html>
