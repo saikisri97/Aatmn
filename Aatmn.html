@@ -171,6 +171,22 @@ nav button[aria-current]:after { content:""; position:absolute; bottom:0; left:1
 #portrait { display:block; }
 .welcome { flex:1; min-width:0; padding:0 2%; }
 #moment { color:#acc4d5; font-size:15px; font-weight:500; letter-spacing:.4px; }
+#launch { display:flex; align-items:center; min-height:40px; margin-left:14px; padding:0 12px; font-size:14px; color:#e4d7ff; background:#282140; border:1px solid #55407f; border-radius:20px; }
+#launch svg { width:20px; height:20px; margin-right:6px; fill:currentColor; }
+#launch:hover { color:white; background:#593a90; }
+#flight { position:fixed; z-index:3; top:0; bottom:0; left:0; right:0; overflow:hidden; background:#070b24; -webkit-user-select:none; user-select:none; }
+#sky { width:100%; height:100%; display:block; cursor:pointer; outline:none; }
+#flightBar { position:absolute; top:2%; left:4%; right:3%; pointer-events:none; text-shadow:0 1px 5px #071028; }
+#flightBar strong { font-size:14px; letter-spacing:3px; }
+#flightBar span { color:#92fff1; margin-left:10px; font-size:13px; letter-spacing:2px; }
+#land { margin-left:auto; background:rgba(13,17,45,.75); border:1px solid rgba(207,227,255,.32); border-radius:24px; font-size:14px; pointer-events:auto; }
+#land:hover { background:#433674; }
+#pilotTip { position:absolute; bottom:4%; left:50%; transform:translateX(-50%); white-space:nowrap; padding:6px 15px; border-radius:20px; background:rgba(5,13,35,.76); pointer-events:none; font-size:14px; font-weight:500; }
+#flightTime { position:absolute; bottom:0; left:0; height:3px; background:#7affea; }
+@media(max-width:779px), (max-height:430px) {
+  #launch { padding:0 9px; font-size:13px; margin-left:10px; min-height:36px; }
+  #moment { font-size:13px; }
+}
 #hello { font-size:38px; line-height:1.12; font-weight:500; letter-spacing:-1.4px; margin:14px 0; }
 #thought { color:#aec6d6; line-height:1.5; font-size:17px; overflow:hidden; word-wrap:break-word; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; margin:0 0 25px; }
 #buddyActions button { margin-right:8px; }
@@ -292,7 +308,11 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
 <section id="companion" aria-label="Companion">
   <button id="buddy" aria-label="Say hello to Aatmn" title="Say hello"><canvas id="portrait"></canvas></button>
   <div class="welcome">
-    <div id="moment"></div>
+    <div class="row"><div id="moment"></div>
+      <button id="launch" title="Launch into orbit">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M21 2C15 2 11 4 8 9L4 9 1 13 7 14 10 17 11 23 15 20 15 16Q22 12 22 2ZM14 7a2.1 2.1 0 1 0 4.2 0A2.1 2.1 0 1 0 14 7M3 17Q6 15 8 18Q6 22 1 23Z"/></svg>Launch
+      </button>
+    </div>
     <h1 id="hello"></h1>
     <p id="thought"></p>
     <div class="row" id="buddyActions">
@@ -381,6 +401,12 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
 </footer>
 <div id="storage" role="alert" hidden>Storage unavailable. Changes may be lost when you close Aatmn.</div>
 </main>
+<section id="flight" role="dialog" aria-modal="true" aria-label="Aatmn space flight" hidden>
+  <canvas id="sky" tabindex="-1" aria-label="Click to barrel roll"></canvas>
+  <div id="flightBar" class="row"><strong>AATMN</strong><span>ORBIT 03</span><button id="land">Return ×</button></div>
+  <div id="pilotTip"></div>
+  <div id="flightTime"></div>
+</section>
 <div id="overlay" hidden>
   <section class="panel" role="dialog" aria-modal="true" aria-labelledby="heading">
     <div class="row"><h2 id="heading"></h2><button class="bare" id="close" aria-label="Close">×</button></div>
@@ -480,6 +506,7 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
   }
 
   window.closeDeskPanel = function () {
+    if (flight) { land(); return true; }
     if (!panel) {
       if (screen === 'lab' || screen === 'clipboard') { switchTo('companion'); return true; }
       return false;
@@ -494,6 +521,10 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
     if (event.target === this) window.closeDeskPanel();
   };
   document.onkeydown = function (event) {
+    if (flight && event.keyCode === 9) { event.preventDefault(); byId('land').focus(); return; }
+    if (flight && event.keyCode === 32 && document.activeElement !== byId('land')) {
+      event.preventDefault(); barrelRoll(); return;
+    }
     if (event.keyCode === 27) window.closeDeskPanel();
     if (panel && event.keyCode === 9) {
       var items = byId('overlay').querySelectorAll('button,input');
@@ -803,6 +834,7 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
 
   function run(raw) {
     var command = raw.trim().replace(/^(?:hey\s+)?(?:aatmn|jarvis)[\s,]+/i, '');
+    if (/^(?:launch|orbit|blast off)[.!]?$/i.test(command)) { launch(); return true; }
     var duration = /^(focus|break|(?:start|set)(?: a)? timer|timer)(?: for)?\s+(\d{1,3})(?:\s*-?\s*(?:minutes?|mins?|m))?[.!]?$/i.exec(command);
     var note = /^(?:remember|save note)\s+(.+)$/i.exec(command);
     var search = /^find\s+(.+)$/i.exec(command);
@@ -923,7 +955,10 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
     } else if (type === 'sensorError') {
       byId('gesture').checked = false;
       byId('sensorHint').textContent = 'The proximity sensor could not start.';
-    } else if (type === 'cover' && (screen === 'desk' || screen === 'companion') && byId('gesture').checked && !listening) {
+    } else if (type === 'cover' && flight) {
+      if (!flight.covered) barrelRoll();
+      flight.covered=false;
+    } else if (type === 'cover' && Date.now()>ignoreCoverUntil && (screen === 'desk' || screen === 'companion') && byId('gesture').checked && !listening) {
       if (panel === 'settings') {
         byId('sensorHint').textContent = Number(value) < 1000 ?
           'Quick pass detected. Outside settings this toggles the notebook.' :
@@ -969,6 +1004,7 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
 
   var queuedLabel = '';
   function updateBlocker() {
+    if (flight) return 'Waiting for Aatmn to land.';
     if (state.endsAt || state.paused) return 'Waiting for the timer to end.';
     if (clipActive) return 'Waiting for clipboard sharing to end.';
     if (screen === 'lab') return 'Leave Sensor lab when you’re done with the readings.';
@@ -1013,7 +1049,7 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
   }
 
   var screen = '', lastVisit = Date.now(), clipActive = false;
-  var portrait = byId('portrait'), brush = portrait.getContext('2d');
+  var portrait = byId('portrait'), portraitBrush = portrait.getContext('2d'), brush = portraitBrush;
   var gaze = 0, tilt = 0, lookX = 0, lookY = 0;
   var reactionUntil = 0, reaction = '', darkSince = 0, near = false, previousKnock = 0;
   var lastFrame = 0, lastMessage = '';
@@ -1021,6 +1057,7 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
 
   function switchTo(name) {
     if (views.indexOf(name) < 0) return;
+    if (flight) land();
     if (panel) window.closeDeskPanel();
     screen = name;
     document.querySelector('main').setAttribute('data-view', name);
@@ -1095,7 +1132,7 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
   };
   byId('buddy').onclick = function () { react('hello', 3); };
   document.addEventListener('mousemove', function (event) {
-    if (screen !== 'companion') return;
+    if (screen !== 'companion' || flight) return;
     var box = portrait.getBoundingClientRect();
     lookX = Math.max(-1, Math.min(1, (event.clientX - box.left - box.width / 2) / 160));
     lookY = Math.max(-1, Math.min(1, (event.clientY - box.top - box.height * .4) / 125));
@@ -1148,8 +1185,7 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
   function drawBuddy(timestamp) {
     if (screen !== 'companion' || document.hidden) return;
     var now = Date.now(), mood = moodAt(now);
-    var sleeping = mood === 'sleep', smiling = mood === 'hello' || mood === 'celebrate';
-    var alert = mood === 'knock' || mood === 'mail';
+    var sleeping = mood === 'sleep';
     var t = timestamp / 1000;
     var bob = Math.sin(t * (sleeping ? 1.15 : 2.05)) * 4 + (sleeping ? 10 : 0);
     var idle = now - lastVisit > 2500;
@@ -1174,12 +1210,31 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
     oval(0,315,59 - bob,6,'rgba(110,228,228,.09)');
     brush.save();
     brush.translate(0, bob);
+    paintBuddy(t, mood, scale, gaze, tilt, 0);
+    brush.restore();
+    if (mood === 'celebrate') {
+      for (var n=0;n<18;n++) {
+        brush.save();
+        brush.translate(Math.sin(19*n)*162, (n*87 + t*85) % 310);
+        brush.rotate(t*3 + n);
+        brush.fillStyle = ['#7dfbda','#ffbc6e','#ab9df3'][n%3];
+        brush.fillRect(-2,-4,4,8);
+        brush.restore();
+      }
+    }
+  }
+
+  function paintBuddy(t, mood, scale, gaze, tilt, wings) {
+    var sleeping = mood === 'sleep', smiling = mood === 'hello' || mood === 'celebrate';
+    var alert = mood === 'knock' || mood === 'mail';
+    brush.save();
     if (sleeping) brush.globalAlpha = .68;
     var side;
     for (side = -1; side <= 1; side += 2) {
       brush.save();
       brush.translate(side*66,230);
-      brush.rotate(side * (smiling && side > 0 ? -2.13 + Math.sin(t * 13)*.24 : -.36 + .08 * Math.sin(t*2)));
+      brush.rotate(side * (smiling && side > 0 ? -2.13 + Math.sin(t * 13)*.24 :
+        -.36 - wings * (.68 + .18 * Math.sin(t*5)) + .08 * Math.sin(t*2)));
       oval(0,8,17,28,'#334d60');
       shell(-16,1,33,57,16);
       brush.restore();
@@ -1209,12 +1264,14 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
     curve(-73,-31,-54,-50,-15,-46,2,'rgba(215,250,255,.25)');
     brush.translate(gaze*10,tilt*8);
     var blink = Math.min(1, Math.abs((t % 4.7) - 2.6) * 9);
-    var eyeColor = sleeping ? '#7caaca' : alert ? '#ffce80' : '#73ffdf';
+    var eyeColor = mood === 'orbit' ? '#ffe68a' : sleeping ? '#7caaca' : alert ? '#ffce80' : '#73ffdf';
     brush.shadowColor = eyeColor;
     brush.shadowBlur = 10 * scale;
     for (side = -1; side <= 1; side += 2) {
       var x = side*41;
-      if (smiling || sleeping) {
+      if (mood === 'orbit') {
+        star(x,-2,18 + 2*Math.sin(t*6),eyeColor);
+      } else if (smiling || sleeping) {
         curve(x-13,1,x,smiling ? -20 : 13,x+13,1,6,eyeColor);
       } else {
         var eyeH = 5 + blink * (alert ? 37 : mood === 'focus' ? 19 : 29);
@@ -1222,42 +1279,351 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
         if (eyeH>20) oval(x-2,-eyeH/2+4,3.8,2.4,'#e1fff9');
       }
     }
-    if (alert) oval(0,23,5,7,eyeColor);
+    if (mood === 'orbit') {
+      capsule(-13,15,26,18,9,'#73ffdf');
+      capsule(-16,11,32,8,2,'#0b1925');
+    } else if (alert) oval(0,23,5,7,eyeColor);
     else if (mood === 'listen') oval(0,22,7,5 + Math.sin(t*10)*3,eyeColor);
     else curve(-11,20,0,sleeping ? 21 : smiling ? 38 : 32,11,20,4,eyeColor);
     brush.restore();
     brush.restore();
-    if (mood === 'celebrate') {
-      for (var n=0;n<18;n++) {
-        brush.save();
-        brush.translate(Math.sin(19*n)*162, (n*87 + t*85) % 310);
-        brush.rotate(t*3 + n);
-        brush.fillStyle = ['#7dfbda','#ffbc6e','#ab9df3'][n%3];
-        brush.fillRect(-2,-4,4,8);
-        brush.restore();
+  }
+
+  // Orbit 03. Cache the scenery once per size and cap both canvas buffers on the phone.
+  var flight = null, sky = byId('sky'), flightLength = 15, ignoreCoverUntil = 0;
+  var tau = 2 * Math.PI, plume = ['#76fff0','#5bafff','#b891ff','#ff86ca','#ffbf75'];
+  function ease(t, start, end) {
+    var p = Math.min(1,Math.max(0,(t-start)/(end-start)));
+    return p*p*(3-2*p);
+  }
+  function star(x,y,r,color) {
+    brush.beginPath();
+    brush.moveTo(x,y-r);
+    brush.quadraticCurveTo(x+r*.16,y-r*.16,x+r*.85,y);
+    brush.quadraticCurveTo(x+r*.16,y+r*.16,x,y+r);
+    brush.quadraticCurveTo(x-r*.16,y+r*.16,x-r*.85,y);
+    brush.quadraticCurveTo(x-r*.16,y-r*.16,x,y-r);
+    brush.fillStyle = color;
+    brush.fill();
+  }
+  function glow(x,y,r,color) {
+    var g = brush.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,color);
+    g.addColorStop(1,'rgba(0,0,0,0)');
+    brush.save();
+    brush.globalCompositeOperation = 'lighter';
+    brush.fillStyle = g;
+    brush.fillRect(x-r,y-r,2*r,2*r);
+    brush.restore();
+  }
+  function rings(r, front) {
+    var colors = ['#ae7ada','#ffb491','#ffe4aa','#ff9d81','#fc8eac','#ffcda5'];
+    var radii = [1.27,1.42,1.51,1.68,1.8,1.97], widths = [.08,.035,.15,.1,.045,.02];
+    brush.save();
+    brush.scale(1,.23);
+    for (var i=0;i<radii.length;i++) {
+      brush.beginPath();
+      brush.arc(0,0,r*radii[i],front ? 0 : Math.PI,front ? Math.PI : tau);
+      brush.lineWidth = r*widths[i];
+      brush.strokeStyle = colors[i];
+      brush.globalAlpha = front ? .86 : .52;
+      brush.stroke();
+    }
+    brush.restore();
+  }
+  function saturn(x,y,r) {
+    brush.save();
+    brush.translate(x,y);
+    brush.rotate(-.34);
+    glow(0,0,r*1.65,'rgba(255,111,135,.34)');
+    rings(r,false);
+    brush.save();
+    brush.beginPath();
+    brush.arc(0,0,r,0,tau);
+    brush.clip();
+    brush.fillStyle = shade(0,-r,0,r,['#fff8bc','#ffb06e','#fb7269','#bc447e','#793d91']);
+    brush.fillRect(-r,-r,r*2,r*2);
+    for (var j=0;j<21;j++) {
+      var line = r*(j*.103-1.08);
+      curve(-r,line,0,line+r*.22,r,line,r*(j%3===0 ? .08 : .022),
+        j%4===0 ? 'rgba(107,23,113,.21)' : 'rgba(255,237,157,.26)');
+    }
+    var terminator = brush.createRadialGradient(-r*.7,-r*.63,.12*r,-r*.52,-r*.48,r*1.52);
+    terminator.addColorStop(0,'rgba(255,250,183,.55)');
+    terminator.addColorStop(.4,'rgba(230,88,102,0)');
+    terminator.addColorStop(.78,'rgba(55,20,99,.63)');
+    terminator.addColorStop(1,'#29144f');
+    brush.fillStyle = terminator;
+    brush.fillRect(-r,-r,r*2,r*2);
+    curve(-r,r*.28,0,r*.59,r,r*.28,r*.105,'rgba(56,15,68,.5)');
+    brush.restore();
+    rings(r,true);
+    brush.restore();
+  }
+  function scenery(w,h) {
+    var seed = 92, i, x, y;
+    function random() { seed = (seed*16807)%2147483647; return seed/2147483647; }
+    brush.fillStyle = shade(0,0,w*.18,h,['#070d26','#181344','#453083','#b468ac']);
+    brush.fillRect(0,0,w,h);
+    brush.globalCompositeOperation = 'lighter';
+    for (i=0;i<60;i++) {
+      x = random()*w;
+      y = h*(.63 - x/w*.54 + .23*(random()-random()));
+      glow(x,y,h*(.05+random()*.23),i%3 ? 'rgba(75,35,180,.15)' : 'rgba(35,110,220,.15)');
+    }
+    brush.globalCompositeOperation = 'source-over';
+    for (i=0;i<520;i++) {
+      x=random()*w;
+      y=random()*h*.87;
+      brush.globalAlpha = .23+.74*random();
+      var size = random()*1.45+.45;
+      brush.fillStyle = i%3 ? '#f5f4ff' : '#74d7ff';
+      brush.fillRect(x,y,size,size);
+      if (i%24===0) star(x,y,size*3,'#ffecdb');
+    }
+    brush.globalAlpha = 1;
+    saturn(w*.788,h*.272,Math.min(w*.16,h*.165));
+    var moon = Math.min(w,h)*.049;
+    oval(.157*w,.385*h,moon,moon,shade(-.8,-.72,.7,.5,
+      ['#fbeaff','#a3acff','#4c4aba','#201857']));
+    // A wide, rim-lit horizon. Layer the atmosphere, ocean and night-side lights.
+    var radius = w*1.77, cx = w*.44, cy = h*.775 + radius;
+    var world = brush.createRadialGradient(cx,cy,radius-.20*h,cx,cy,radius+.065*h);
+    ['#050d23','#0c1a40','#183479','#3073ca','#4bd9f8','#eafffe','rgba(60,225,255,0)'].forEach(function (c,j) {
+      world.addColorStop([0,.31,.60,.7,.74,.755,1][j],c);
+    });
+    brush.fillStyle = world;
+    brush.fillRect(0,h*.69,w,.31*h);
+    for (i=0;i<230;i++) {
+      x = random()*w;
+      y = cy-Math.sqrt(radius*radius-(x-cx)*(x-cx)) + h*(.012+random()*.103);
+      brush.fillStyle = i%4 ? 'rgba(6,23,74,.27)' : 'rgba(193,233,255,.32)';
+      brush.fillRect(x,y,w*.031*random(),1.1);
+      if (i%6===0) {
+        brush.fillStyle='#ffcd89';
+        for (var j=0;j<14;j++) brush.fillRect(x+random()*22,y+(random()+random())*6,1.6,1);
       }
     }
+    brush.globalCompositeOperation = 'lighter';
+    glow(cx-w*.14, h*.785, .18*h, 'rgba(117,220,255,.72)');
+    brush.globalCompositeOperation = 'source-over';
+  }
+  function resizeFlight() {
+    var w = sky.clientWidth, h = sky.clientHeight;
+    if (!w || !h) return;
+    var scale = Math.min(1.5, 960/w, 640/h);
+    sky.width = Math.round(w*scale);
+    sky.height = Math.round(h*scale);
+    flight.path.length = 0;
+    var bg = flight.background;
+    bg.width = sky.width; bg.height = sky.height;
+    brush = bg.getContext('2d');
+    try { scenery(bg.width,bg.height); }
+    finally { brush = portraitBrush; }
+  }
+
+  function jets(t,open) {
+    for (var side=-1;side<=1;side+=2) {
+      brush.save();
+      brush.translate(44*side,228);
+      brush.scale(side*open,1);
+      brush.beginPath();
+      brush.moveTo(0,-12);
+      brush.lineTo(170,-55);
+      brush.quadraticCurveTo(157,9,83,31);
+      brush.lineTo(13,40);
+      brush.closePath();
+      brush.fillStyle=shade(83,-47,92,35,['#b1fffc','#7ed5ff','#7363ec','#44299b','#281c64']);
+      brush.fill();
+      brush.lineWidth=4;
+      brush.strokeStyle='#e3fdff';
+      brush.stroke();
+      curve(12,21,111,12,163,-48,5,'#64fff4');
+      curve(28,-6,77,-12,134,-32,7,'#ebf6ff');
+      brush.translate(75,12);
+      brush.rotate(-.16);
+      var power = 83 + 20*Math.sin(t*35+side);
+      glow(0,51,70,'#4e8dff');
+      brush.beginPath();
+      brush.moveTo(-14,21);
+      brush.lineTo(0,power+22);
+      brush.lineTo(14,21);
+      brush.fillStyle=shade(0,21,0,power+22,['#fff','#65faff','#6097ff','rgba(166,127,255,0)']);
+      brush.fill();
+      capsule(-20,-31,40,59,18,shade(-20,-4,20,0,['#48669a','#f7fdff','#9cbbe1','#4556a0']));
+      capsule(-17,11,34,14,5,'#15284c');
+      capsule(-14,19,28,5,2,'#83fff4');
+      brush.restore();
+    }
+  }
+
+  function drone(x,y,scale,t,side) {
+    brush.save();
+    brush.translate(x,y);
+    brush.scale(scale,scale);
+    brush.rotate(side*.34+Math.sin(t*3)*.17);
+    var accent=side>0 ? '#ffc968' : '#f6a4ff';
+    glow(0,10,54,side>0 ? 'rgba(255,157,60,.44)' : 'rgba(255,124,206,.46)');
+    for (var i=0;i<3;i++) {
+      brush.fillStyle = i===1 ? '#fffcec' : accent;
+      brush.fillRect(-6+i*5,12,3,14 + 12*Math.sin(t*18 + i) + (i===1 ? 17 : 1));
+    }
+    oval(0,0,28,23,shade(-9,-16,11,24,['#fffdfd','#b5d6ff','#4a4b9e']));
+    capsule(-23,-14,46,28,14,'#121533');
+    capsule(-12,-6,6,12,3,accent);
+    capsule(6,-6,6,12,3,accent);
+    brush.restore();
+  }
+
+  function trail(ship,x,y,h,angle) {
+    var points = ship.path;
+    points.unshift({x:x-.12*h*Math.sin(angle),y:y+.12*h*Math.cos(angle),t:ship.time});
+    while (points.length && points[points.length-1].t < ship.time-1.25) points.pop();
+    brush.save();
+    for(var i=1;i<points.length;i++){
+      var a=points[i-1], b=points[i], life=1-(ship.time-b.t)/1.25;
+      brush.globalAlpha = life*.85;
+      brush.lineWidth = h*.013*life;
+      brush.lineCap='round';
+      for(var lane=-2;lane<=2;lane++) {
+        brush.strokeStyle=plume[lane+2];
+        brush.beginPath();
+        brush.moveTo(a.x+lane*h*.014,a.y);
+        brush.lineTo(b.x+lane*h*.014,b.y);
+        brush.stroke();
+      }
+    }
+    brush.restore();
+  }
+
+  function drawFlight(timestamp) {
+    var f=flight, w=sky.width, h=sky.height;
+    if (f.last) f.time += Math.min(.15,(timestamp-f.last)/1000);
+    f.last = timestamp;
+    var t=f.time;
+    if (t>=flightLength) { land(); return; }
+    var out=ease(t,13,15), open=ease(t,.1,1.3)*(1-out);
+    var boost=ease(t,3.8,5.3)*(1-ease(t,6.7,8)) + ease(t,10,11.3)*(1-ease(t,12.4,13.4));
+    var spin=ease(t,f.roll,f.roll+1.12);
+    var roll=Math.sin(spin*Math.PI);
+    var bank=.37*Math.cos(t*1.35)*open;
+    var turn=bank+tau*(spin+ease(t,4.7,6.2));
+    var x=w*(.5+.185*open*Math.sin(t*1.35-1)) + Math.min(w,h)*.044*roll;
+    var y=h*(.465+.125*open*Math.sin(t*2.7-.85)-.05*roll);
+    var size=Math.min(h,w*.73)/450 * (1.09-.28*open-.23*boost+.09*Math.sin(t*1.8)-.17*roll);
+    brush=sky.getContext('2d');
+    brush.drawImage(f.background,0,0);
+    // Moving stars accelerate away from the vanishing point in two bursts.
+    var i, angle, d, length;
+    for (i=0;i<88;i++) {
+      angle=i*2.39996;
+      d=(i*.563 + t*.075 + ease(t,3.8,8)*2 + ease(t,10,13.4)*2)%1;
+      length=1.6+boost*d*d*.14*h;
+      var sx=w*.5+Math.cos(angle)*d*w*.74, sy=h*.455+Math.sin(angle)*d*h*.72;
+      brush.beginPath();
+      brush.moveTo(sx,sy);
+      brush.lineTo(sx+length*Math.cos(angle)*w/h,sy+length*Math.sin(angle));
+      brush.lineWidth=1+d;
+      brush.strokeStyle=i%2 ? 'rgba(125,231,255,.62)' : 'rgba(255,230,252,.72)';
+      brush.stroke();
+      if (i%7===0) star(sx,sy,4+Math.sin(i+t*2)*3,'#fffbea');
+    }
+    var squad = ease(t,1.7,2.65)*(1-ease(t,12.6,13.75));
+    if (squad) {
+      for (i=-1;i<=1;i+=2) {
+        var phase=t*2.2+i*.64;
+        drone(x+i*Math.min(w*.24,h*(.42+.056*Math.cos(phase))),
+          y+h*.145*Math.sin(phase),Math.min(w,h)/428*squad*(.9+.25*Math.cos(phase)),t,i);
+      }
+    }
+    trail(f,x,y,h,bank);
+    if (roll) {
+      for(i=0;i<24;i++) {
+        angle=i*tau/24 + t;
+        d=h*(.19+spin*(i%3 ? .32 : .48));
+        star(x+d*Math.cos(angle),y+d*Math.sin(angle),roll*h*.023,plume[i%5]);
+      }
+    }
+    brush.save();
+    brush.translate(x,y);
+    brush.rotate(turn);
+    brush.scale(size,size);
+    brush.translate(0,-173);
+    if(open>.01) jets(t,open);
+    paintBuddy(t,roll>.3 || boost>.45 ? 'orbit' : out>.15 ? 'hello' : 'idle',size,
+      Math.cos(t*1.35)*.52,Math.sin(t*2.7)*.32-.28,open);
+    brush.restore();
+    byId('flightTime').style.width=(100*t/flightLength)+'%';
+    byId('flight').style.opacity=String(Math.min(ease(t,0,.32),1-ease(t,14.55,15)));
+  }
+
+  function barrelRoll() {
+    if (!flight || flight.time-flight.roll<1.15 || flight.time>13.7) return;
+    flight.roll=flight.time;
+    flight.tricks++;
+    byId('pilotTip').textContent = 'Barrel roll × ' + flight.tricks;
+  }
+  function launch() {
+    if (flight || panel) return;
+    if (screen!=='companion') switchTo('companion');
+    flight = {time:0,last:0,roll:-2,tricks:0,path:[],background:document.createElement('canvas')};
+    byId('flight').hidden=false;
+    byId('flight').style.opacity='0';
+    byId('pilotTip').textContent = phone && phone.hasProximity() ?
+        'Click or wave near the earpiece to roll' : 'Click to barrel roll';
+    sky.focus();
+    resizeFlight();
+    if (!byId('storage').hidden || state.orbit03) return;
+    state.orbit03=true;
+    persist();
+  }
+  function land() {
+    if (!flight) return;
+    if (near) ignoreCoverUntil = Date.now()+3500;
+    flight=null;
+    sky.width=sky.height=1;
+    byId('flight').hidden=true;
+    react('celebrate',3);
+    say('Back in one piece! Select Launch to fly again.');
+  }
+  byId('launch').onclick=launch;
+  sky.onclick=barrelRoll;
+  byId('land').onclick=land;
+  // Play once on the phone after delivery. Never cover a timer, draft, dialog or session.
+  function firstFlight() {
+    if (!phone || state.orbit03 || flight ||
+        (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    if (screen==='companion' && readyToUpdate() && document.activeElement!==input &&
+        Date.now()-lastInput>=2000) launch();
+    else window.setTimeout(firstFlight,3000);
   }
 
   function animate(timestamp) {
     if (screen !== 'companion' || document.hidden) return;
-    var interval = moodAt(Date.now()) === 'sleep' ? 150 : 50;
+    var interval = flight ? 38 : moodAt(Date.now()) === 'sleep' ? 150 : 50;
     if (!panel && timestamp-lastFrame >= interval) {
       lastFrame = timestamp;
-      drawBuddy(timestamp);
-      companionMessage();
+      if (flight) {
+        try { drawFlight(timestamp); }
+        finally { brush = portraitBrush; }
+      } else {
+        drawBuddy(timestamp);
+        companionMessage();
+      }
     }
     frame = window.requestAnimationFrame(animate);
   }
   var frame;
   function refreshAnimation() {
     if (frame) window.cancelAnimationFrame(frame);
+    if (flight) flight.last = 0;
     if (screen === 'companion' && !document.hidden) frame = window.requestAnimationFrame(animate);
   }
   document.addEventListener('visibilitychange', refreshAnimation);
   function resizeViews() {
     resizeDial();
     if (screen === 'companion') {
+      if (flight) resizeFlight();
       var box = byId('buddy');
       var width = Math.min(box.clientWidth,box.clientHeight * 400/350);
       if (width > 0) {
@@ -1300,6 +1666,14 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
   function receiveSensors(packet) {
     var raw = packet.split(',').map(function (v) { return v === '' ? null : Number(v); });
     if (screen === 'companion') {
+      if (flight) {
+        if (!near && raw[1] === 1) {
+          barrelRoll();
+          flight.covered=true;
+        }
+        near = raw[1] === 1;
+        return;
+      }
       near = raw[1] === 1;
       if (raw[0] !== null && raw[0] < 4) {
         if (!darkSince) darkSince = Date.now();
@@ -1517,6 +1891,7 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
   updateDesk();
   setInterval(tick, 1000);
   if (phone && phone.dashboardReady) phone.dashboardReady();
+  if (phone && !state.orbit03) window.setTimeout(firstFlight,2200);
 }());
 </script>
 </body>
