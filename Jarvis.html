@@ -49,6 +49,21 @@ header { min-height:56px; height:12vh; max-height:80px; border-bottom:1px solid 
 .dashboard { display:flex; flex:1; min-height:0; align-items:center; justify-content:space-between; }
 .face { width:45%; height:100%; display:flex; align-items:center; justify-content:center; }
 #dial { display:block; }
+.clockBoard { width:52%; display:grid; grid-template-columns:1fr 1fr; gap:3%; align-items:center; }
+.clockCard { text-align:center; min-width:0; }
+.clockPlace { color:#8faaba; font-size:12px; letter-spacing:2px; text-transform:uppercase; font-weight:600; }
+.digitalClock { margin:2vh 0 .5vh; font-size:clamp(54px,9vw,108px); line-height:1; letter-spacing:-.08em; font-variant-numeric:tabular-nums; white-space:nowrap; font-weight:500; }
+.clockZone { color:#91afc0; font-size:13px; }
+.themeButton { margin-left:8px; }
+body.light { color:#252a31; background:#f3f1ec; }
+body.light header { border-color:#d6d3db; }
+body.light button,body.light select { background:#e4e0ea; color:#252a31; }
+body.light button:hover,body.light select:hover { background:#d8d3e2; }
+body.light .bare { background:none; color:#515766; }
+body.light .label,body.light .clockPlace,body.light .clockZone { color:#566274; }
+body.light .digitalClock { color:#273f73; }
+body.light .info #step { color:#252a31; }
+body.light #book { border-color:#d6d3db; }
 .info { width:50%; min-width:0; padding-right:1%; }
 .label { color:#7f9bae; font-weight:600; letter-spacing:2px; font-size:12px; text-transform:uppercase; }
 #step { min-height:44px; width:100%; padding:0; display:block; background:none; text-align:left; font-size:6.7vh; font-weight:500; letter-spacing:-.03em; line-height:1.17; margin:1.5vh 0 3vh; }
@@ -131,6 +146,8 @@ input[type=checkbox] { width:22px; height:22px; margin-right:12px; accent-color:
   #fullscreen { font-size:13px; }
   #power { margin-right:0; }
   .dashboard { display:block; flex:none; }
+  .clockBoard { width:100%; margin:3vh 0 5vh; }
+  .digitalClock { font-size:15vw; }
   .face { width:100%; height:38vh; min-height:215px; }
   .info { width:100%; padding:0 2%; }
   #step { font-size:26px; margin:4px 0 10px; }
@@ -278,6 +295,7 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
   </nav>
   <div class="status">
     <span id="power"></span>
+    <button class="bare themeButton" id="themeToggle" type="button">Light mode</button>
     <button class="bare" id="fullscreen" hidden>Full screen</button>
     <button class="bare" id="controls" aria-label="Desk settings and commands" title="Desk settings and commands">
       <span class="sliders" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -345,7 +363,11 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
   <div id="clipReport" role="status"></div>
 </section>
 <section id="desk" class="dashboard" aria-label="Desk">
-  <div class="face"><canvas id="dial" role="img"></canvas></div>
+  <div class="clockBoard" aria-label="World clocks">
+    <div class="clockCard"><div class="clockPlace">Germany · CET / CEST</div><div class="digitalClock" id="germanyClock">--:--</div><div class="clockZone">Berlin time</div></div>
+    <div class="clockCard"><div class="clockPlace">India · IST</div><div class="digitalClock" id="indiaClock">--:--</div><div class="clockZone">India time</div></div>
+  </div>
+  <div class="face" hidden><canvas id="dial" role="img"></canvas></div>
   <section class="info" aria-label="Current task">
     <div class="label" id="mode">Up next</div>
     <button id="step" title="Edit next step"><span id="stepText">Set a next step</span></button>
@@ -700,6 +722,14 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
   byId('giveBreak').onclick = function () { start(5, 'Break'); };
 
   function two(number) { return ('0' + number).slice(-2); }
+  var theme = localStorage.getItem('jarvis-theme') || 'dark';
+  function applyTheme() {
+    var light = theme === 'light' || (theme === 'auto' && Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',hour:'numeric',hour12:false}).format(new Date())) >= 7 && Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',hour:'numeric',hour12:false}).format(new Date())) < 21);
+    document.body.classList.toggle('light', light);
+    byId('themeToggle').textContent = light ? 'Dark mode' : 'Light mode';
+  }
+  byId('themeToggle').onclick = function () { theme = document.body.classList.contains('light') ? 'dark' : 'light'; localStorage.setItem('jarvis-theme', theme); applyTheme(); };
+  applyTheme();
   var ink = '#effafa', mint = '#69ebd2', muted = '#91afc0';
   var days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -735,6 +765,8 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
     }
     var now = new Date();
     var clock = two(now.getHours()) + ':' + two(now.getMinutes());
+    byId('germanyClock').textContent = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit',hour12:false}).format(now);
+    byId('indiaClock').textContent = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:false}).format(now);
     var date = days[now.getDay()] + ', ' + now.getDate() + ' ' + months[now.getMonth()];
     var seconds = Math.max(0, Math.ceil((state.paused || state.endsAt - now.getTime()) / 1000));
     var active = !!(state.endsAt || state.paused);
