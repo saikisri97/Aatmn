@@ -140,3 +140,7 @@ This Mac has a local toolchain under the ignored `build/toolchain/` directory. E
 ## Web preview
 
 Open `Aatmn.html` in a browser to preview the companion and desk. The installed app supplies sensor readings, power controls and the clipboard server. GitHub Pages is optional. To publish the preview, choose GitHub Actions as the Pages source, then run the web preview workflow manually. Set the repository variable `ENABLE_PAGES` to `true` to publish future pushes automatically. The visible hosted page checks for updates once a minute and defers while timers, dictation, panels or drafts are active.
+# Xperia dashboard source
+
+The live noticeboard for the Xperia is maintained on the `main` branch. Use `main` for automatic dashboard updates; `jarvis-local` is the earlier companion prototype.
+
