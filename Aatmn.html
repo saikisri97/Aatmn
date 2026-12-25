@@ -322,7 +322,9 @@ main[data-mode="today"] { padding:2vh 3%; min-height:0; }
 .boardAgenda .todayCard span { font-size:13px; color:#afa6c7; }
 #calendarSetup button { min-height:36px; font-size:12px; padding:0 9px; margin:3px 4px 3px 0; background:#282735; }
 #calendarHelp { font-size:12px; line-height:1.5; color:#969baa; }
-.boardBottom { min-height:8vh; border-top:1px solid #343443; gap:16px; }
+.boardBottom { min-height:4vh; gap:16px; justify-content:flex-end; }
+#weatherSettings button { margin:4px; font-size:13px; }
+#weatherDiagnostics { white-space:pre-line; }
 .boardBottom #weatherStrip { margin:0; font-size:12px; }
 .boardBottom>span { font-size:11px; color:#8f95a4; }
 @media(max-width:599px) {
@@ -498,10 +500,10 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   </div>
 </section>
 <section id="todayView" hidden>
-  <div class="boardTop"><span>AATMN <b>·</b> DAILY NOTICEBOARD</span><button id="boardSettings" class="bare">Settings</button></div>
+  <div class="boardTop"><span>AATMN</span><button id="boardSettings" class="bare">Settings</button></div>
   <div class="boardBody">
   <div class="noticeClocks">
-    <div class="germanClock"><small>DEUTSCHLAND <span>· CET / CEST</span></small><canvas id="germanyDial" role="img" aria-label="Germany analog clock"></canvas><strong id="germanyClock">--:--</strong><em>PRÄZISE ZEIT</em><p id="germanWeather">Waiting for phone location</p><button id="locateWeather" class="bare">Use phone location</button></div>
+    <div class="germanClock"><small>GERMANY</small><canvas id="germanyDial" role="img" aria-label="Germany analog clock"></canvas><strong id="germanyClock">--:--</strong><p id="germanWeather">Weather loading…</p><button id="locateWeather" class="bare">Use phone location</button></div>
   </div>
   <div class="boardAgenda">
   <div class="sectionTitle"><h2>Schedule</h2><span id="todayDate"></span></div>
@@ -513,10 +515,10 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   </div>
   </div>
   <div class="noticeClocks boardIndia">
-    <div class="indianClock"><small>భారత కాలం <span>· INDIA</span></small><canvas id="indiaDial" role="img" aria-label="India analog clock"></canvas><strong id="indiaClock">--:--</strong><em>INDIAN STANDARD TIME</em><div id="weatherStrip">Uppal · Nallagandla · Paramkudi — waiting for weather</div></div>
+    <div class="indianClock"><small>INDIA</small><canvas id="indiaDial" role="img" aria-label="India analog clock"></canvas><strong id="indiaClock">--:--</strong><div id="weatherStrip">Weather loading…</div></div>
   </div>
   </div>
-  <div class="boardBottom"><a href="#" id="weatherCredit">Weather by Open-Meteo</a><button id="retryWeather" class="bare">Refresh weather</button><span id="weatherChecked">Waiting for weather</span><span>Wave for next · Hold for controls</span></div>
+  <div class="boardBottom"><a href="#" id="weatherCredit">Weather by Open-Meteo</a><button id="retryWeather" class="bare">Refresh weather</button><span id="weatherChecked">Waiting for weather</span></div>
 </section>
 <section id="lab" hidden>
   <div class="sectionTitle">
@@ -642,6 +644,14 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
       <button id="more" hidden>Show more</button>
     </div>
     <div id="settingsPanel" hidden>
+      <div id="connections">
+        <h3>Calendar</h3>
+        <p id="calendarConnection">Waiting for calendar</p>
+        <div id="calendarSettings"></div>
+        <h3>Weather</h3>
+        <p id="weatherDiagnostics">Waiting for weather</p>
+        <div id="weatherSettings"></div>
+      </div>
       <div id="handSetup" hidden>
         <label>Hand controls
           <select id="gesture">
@@ -692,6 +702,10 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   var panel = '', noteLimit = 12, listening = false;
   var recognition, chargeStart, messageTimeout, lastControl;
   var release = '__AATMN_RELEASE__';
+  byId('calendarSettings').appendChild(byId('calendarSetup'));
+  ['locateWeather','retryWeather','weatherChecked'].forEach(function(id) {
+    byId('weatherSettings').appendChild(byId(id));
+  });
 
   try {
     var saved = JSON.parse((phone ? phone.readState() : localStorage.getItem(storageKey)) || 'null');
@@ -1308,13 +1322,14 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
         ['Uppal','Nallagandla','Paramkudi'].forEach(function(name){
           var place=india.filter(function(p){return p.name===name;})[0];
           var line=document.createElement('div');
-          line.textContent=name+' · '+(place?Math.round(place.temperature)+'°C · '+conditions(place.code):failure(name));
+          line.textContent=name+' · '+(place?Math.round(place.temperature)+'°C · '+conditions(place.code):'Unavailable');
           byId('weatherStrip').appendChild(line);
         });
         byId('germanWeather').textContent=local ?
-          'Current area · '+Math.round(local.temperature)+'°C · '+conditions(local.code):
-          errors.some(function(e){return e.name==='Current area';}) ? failure('Current area') :
-          report.locationStatus || 'Phone location unavailable';
+          Math.round(local.temperature)+'°C · '+conditions(local.code):'Weather unavailable';
+        byId('weatherDiagnostics').textContent=errors.length ?
+          errors.map(function(e){return e.name+' · '+e.message;}).join('\n') :
+          local ? 'Weather connected' : report.locationStatus || 'Waiting for phone location';
         byId('weatherChecked').textContent='Weather checked '+new Date(report.checked).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
       } catch(error) { byId('weatherStrip').textContent='Weather unavailable'; }
       return;
@@ -1612,7 +1627,9 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
         'Google Calendar sync is not installed or available on this phone.';
     else if(calendarData && !calendarData.error && calendarData.googleCalendars===0)
       status='No Google calendars synced · '+(calendarData.calendars||0)+' device calendars';
-    byId('todayStatus').textContent=status;
+    byId('calendarConnection').textContent=status;
+    byId('todayStatus').textContent=!calendarData ? 'Loading schedule…' :
+      cards.length ? '' : calendarData.error ? 'Calendar unavailable' : 'No events today';
     byId('calendarHelp').hidden=events.length>0;
     byId('calendarHelp').textContent=calendarData && calendarData.googleSyncAvailable===false ?
       'Aatmn reads Android calendars. This phone has no Google Calendar sync service. Adding a browser account will not supply events.' :
