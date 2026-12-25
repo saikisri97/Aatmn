@@ -330,7 +330,7 @@ main[data-mode="today"] { padding:2vh 3%; min-height:0; }
 .dailyGerman h3 { margin:0 0 3px; font-size:18px; line-height:1.15; overflow-wrap:break-word; }
 .dailyGerman p { margin:2px 0; }
 .dailyGerman #dailyMeaning { font-weight:600; }
-.dailyGerman #dailyExample { margin-top:5px; }
+.dailyGerman #dailyForm { margin-top:5px; font-size:11px; font-weight:600; }
 .dailyGerman #dailyTranslation,.dailyGerman #dailySource { opacity:.76; }
 .dailyGerman #dailySource { font-size:10px; }
 #locateWeather { font-size:11px; color:#aab1bf; min-height:30px; }
@@ -545,6 +545,7 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
         <h3 id="dailyWord" lang="de"></h3>
         <p id="dailyMeaning"></p>
         <p id="dailyGrammar"></p>
+        <p id="dailyForm" lang="de"></p>
         <p id="dailyExample" lang="de"></p>
         <p id="dailyTranslation"></p>
         <p id="dailySource" hidden></p>
@@ -1087,7 +1088,19 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     ['das Vorhaben', 'plan · neuter noun · plural: die Vorhaben', 'Das Vorhaben braucht noch Zeit.', 'The plan still needs time.'],
     ['gemeinsam', 'together or shared · adverb/adjective · adverb has no ending', 'Wir kochen heute gemeinsam.', 'We’re cooking together today.']
   ];
-  var germanWordSlot, vocabulary=null, nextVocabularyCheck=0;
+  var germanExampleForms = [
+    ['Präsens', 'Ich verwende das Wort %.', 'I use the word %.'],
+    ['Präteritum', 'Ich verwendete das Wort %.', 'I used the word %.'],
+    ['Perfekt', 'Ich habe das Wort % verwendet.', 'I have used the word %.'],
+    ['Plusquamperfekt', 'Ich hatte das Wort % verwendet.', 'I had used the word %.'],
+    ['Futur I', 'Ich werde das Wort % verwenden.', 'I will use the word %.'],
+    ['Futur II', 'Ich werde das Wort % verwendet haben.', 'I will have used the word %.'],
+    ['Frage', 'Verwendest du das Wort %?', 'Do you use the word %?'],
+    ['Verneinung', 'Ich verwende das Wort % nicht.', 'I do not use the word %.'],
+    ['Imperativ', 'Verwende das Wort %!', 'Use the word %!'],
+    ['Konjunktiv II', 'Ich würde das Wort % verwenden.', 'I would use the word %.']
+  ];
+  var germanWordSlot, germanFormIndex, vocabulary=null, nextVocabularyCheck=0;
   function readVocabulary(payload) {
     try {
       var feed=JSON.parse(payload);
@@ -1109,21 +1122,29 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
       nextVocabularyCheck=now.getTime()+15*60*1000;
       phone.fetchVocabulary();
     }
-    var slot = Math.floor(now.getTime() / (30 * 60 * 1000));
-    if (slot === germanWordSlot) return;
-    germanWordSlot = slot;
+    var halfHour=30*60*1000;
+    var slot=Math.floor(now.getTime()/halfHour);
+    var formIndex=Math.floor((now.getTime()-slot*halfHour)/15000)%(germanExampleForms.length+1);
+    if (slot===germanWordSlot && formIndex===germanFormIndex) return;
     var cards=vocabulary ? vocabulary.cards : germanWords;
     var offset=slot-(vocabulary ? vocabulary.firstSlot : 0);
     var index = ((offset % cards.length) + cards.length) % cards.length;
     var entry = cards[index];
-    var grammar=entry[1].split(' · ');
-    byId('dailyWord').textContent = entry[0];
-    byId('dailyMeaning').textContent = grammar.shift();
-    byId('dailyGrammar').textContent = grammar.join(' · ');
-    byId('dailyExample').textContent = entry[2];
-    byId('dailyTranslation').textContent = entry[3];
-    byId('dailySource').hidden = !vocabulary;
-    byId('dailySource').textContent = vocabulary ? 'Wiktionary · '+entry[4]+' · CC BY-SA' : '';
+    if (slot!==germanWordSlot) {
+      germanWordSlot=slot;
+      var grammar=entry[1].split(' · ');
+      byId('dailyWord').textContent=entry[0];
+      byId('dailyMeaning').textContent=grammar.shift();
+      byId('dailyGrammar').textContent=grammar.join(' · ');
+      byId('dailySource').hidden=!vocabulary;
+      byId('dailySource').textContent=vocabulary ? 'Wiktionary · '+entry[4]+' · CC BY-SA' : '';
+    }
+    germanFormIndex=formIndex;
+    var form=germanExampleForms[formIndex-1];
+    var word=entry[4] || entry[0].replace(/^(der|die|das) /,'');
+    byId('dailyForm').textContent=form ? form[0] : 'Wort im Kontext';
+    byId('dailyExample').textContent=form ? form[1].replace('%',function () { return '„'+word+'“'; }) : entry[2];
+    byId('dailyTranslation').textContent=form ? form[2].replace('%',function () { return '“'+word+'”'; }) : entry[3];
   }
 
   var damaruSecond;
