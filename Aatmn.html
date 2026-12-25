@@ -343,8 +343,6 @@ main[data-mode="today"] { padding:2vh 3%; min-height:0; }
 .indianClock { color:#e9dfd0; border-color:#cfaa79; background:#211d20; }
 .noticeClocks em { opacity:.55; margin-top:3px; }
 #weatherStrip { color:#b6bdd2; font-size:14px; margin-bottom:12px; }
-body.bedtime main { opacity:.08; }
-body.bedtime { background:#000; }
 .todayCard { margin:8px 0; padding:24px; border:1px solid #406071; border-radius:18px; background:#102635; }
 .todayCard strong { display:block; font-size:clamp(24px,4vw,48px); overflow-wrap:anywhere; }
 .todayCard span { display:block; margin-top:12px; color:#94d7ff; }
@@ -467,8 +465,6 @@ body.light .boardAgenda #todayDate,body.light .boardAgenda #todayStatus,
 body.light .boardBody #weatherStrip,body.light .boardBody #germanWeather { color:#575a68; }
 body.light .boardAgenda .todayCard { border-color:#d6d3db; }
 body.light .boardAgenda .todayCard span { color:#665b7e; }
-body.light.bedtime { background:#000; }
-body.light.bedtime main { opacity:.08; background:#f3f1ec; }
 @media(max-width:599px) {
   .boardBody .noticeClocks { padding:2vh 0; }
   .noticeClocks strong { font-size:22vw; }
@@ -1037,16 +1033,6 @@ body.light.bedtime main { opacity:.08; background:#f3f1ec; }
 
   function tick() {
     applyTheme();
-    try {
-      var berlin=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',
-        hour12:false,timeZone:'Europe/Berlin'}).format(new Date()).split(':');
-      var hour=Number(berlin[0]), minute=Number(berlin[1]);
-      var sleeping=hour>=21 || hour<6 || hour===6 && minute<30;
-      if (document.body.classList.contains('bedtime')!==sleeping) {
-        document.body.classList.toggle('bedtime',sleeping);
-        if (phone && phone.setBedtime) phone.setBedtime(sleeping);
-      }
-    } catch(error) {}
     if (mode==='today') {
       try {
         byId('germanyClock').textContent=new Intl.DateTimeFormat('en-GB',
@@ -3163,6 +3149,7 @@ body.light.bedtime main { opacity:.08; background:#f3f1ec; }
     };
   });
   setupDock();
+  if (phone && phone.setBedtime) phone.setBedtime(false);
   switchTo('today');
 
   window.onresize = resizeViews;
