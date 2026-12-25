@@ -1,0 +1,1458 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aatmn</title>
+<style>
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body {
+  margin:0; color:#edf5fa; background:#081119;
+  font:16px/1.35 "Helvetica Neue",Roboto,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+main {
+  max-width:1100px; min-height:350px; height:100vh; max-height:680px;
+  margin:auto; padding:0 4% 3vh; display:flex; flex-direction:column;
+}
+@media(min-height:681px) and (min-width:800px) { main { margin-top:calc(50vh - 340px); } }
+button,select,input {
+  font:inherit; color:inherit; background:none; border:0; border-radius:9px;
+  padding:0; margin:0; min-height:44px;
+}
+button,select { cursor:pointer; padding:0 15px; background:#1b2b37; font-weight:500; }
+button:focus,select:focus,input:focus { outline:2px solid #61e9d2; outline-offset:1px; }
+button:hover,select:hover { background:#273e4f; }
+button:disabled { opacity:.5; cursor:default; }
+button:active { transform:translateY(1px); }
+.primary { color:#052020; background:#67e7d0; font-weight:600; }
+.primary:hover { background:#92f6e2; }
+.bare { background:none; padding:0 10px; color:#abc0d0; }
+.bare:hover { background:#142430; color:#fff; }
+.row,header,.status,.actions,form,footer,.brand { display:flex; align-items:center; }
+header { min-height:56px; height:12vh; max-height:80px; border-bottom:1px solid #20303c; }
+.brand { font-weight:700; font-size:16px; letter-spacing:4px; }
+.mark { display:flex; align-items:center; height:26px; margin-right:12px; }
+.mark i { width:4px; margin-right:3px; border-radius:3px; height:10px; background:#69e8d2; }
+.mark i:nth-child(2) { height:26px; }
+.mark i:nth-child(3) { height:18px; }
+.status { margin-left:auto; color:#b6c8d6; font-size:14px; }
+#power { margin-right:14px; }
+#power.live:before { content:""; display:inline-block; width:7px; height:7px; margin-right:8px; border-radius:50%; background:#67e7d0; }
+#fullscreen { font-size:15px; }
+#controls { margin-right:-8px; min-width:44px; }
+.sliders { display:inline-block; width:20px; vertical-align:middle; }
+.sliders i { display:block; height:2px; margin:4px 0; background:#b9c9d6; }
+.sliders i:before { display:block; content:""; position:relative; top:-2px; left:4px; width:6px; height:6px; background:#b9c9d6; border-radius:50%; }
+.sliders i:nth-child(2):before { left:12px; }
+.dashboard { display:flex; flex:1; min-height:0; align-items:center; justify-content:space-between; }
+.face { width:45%; height:100%; display:flex; align-items:center; justify-content:center; }
+#dial { display:block; }
+.info { width:50%; min-width:0; padding-right:1%; }
+.label { color:#7f9bae; font-weight:600; letter-spacing:2px; font-size:12px; text-transform:uppercase; }
+#step { min-height:44px; width:100%; padding:0; display:block; background:none; text-align:left; font-size:6.7vh; font-weight:500; letter-spacing:-.03em; line-height:1.17; margin:1.5vh 0 3vh; }
+#step:hover { color:#84efdf; }
+#stepText { overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; word-wrap:break-word; }
+#stepText:after { content:"  ›"; white-space:pre; color:#67e7d0; font-weight:400; }
+.actions button,.actions select { height:9vh; min-height:44px; max-height:60px; }
+.actions button { flex:1; }
+.actions > * + * { margin-left:8px; }
+select { padding:0 8px; }
+option { background:#172a38; }
+#play { font-size:13px; margin-right:8px; }
+#book {
+  display:block; width:100%; background:none; text-align:left;
+  padding:3vh 0 0; margin-top:4vh; border-top:1px solid #253643; border-radius:0;
+}
+#book .row { justify-content:space-between; }
+#book:hover .label,#book:hover #latest { color:#8cebd9; }
+#count { color:#9fb6c8; font-size:14px; letter-spacing:0; }
+#latest { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; color:#d5e0e9; margin-top:6px; font-weight:400; }
+#latest.empty { color:#8299ab; }
+form { background:#0f1e2a; padding:7px; border:1px solid #253a4a; border-radius:14px; }
+.prompt { color:#67e7d0; padding:0 10px; font:23px monospace; }
+input[type=text] { padding:0 8px; min-width:0; width:100%; }
+#command { flex:1; padding-left:2px; }
+input::-webkit-input-placeholder { color:#8aa2b5; opacity:1; }
+form button + button { margin-left:6px; }
+#voice { display:flex; align-items:center; }
+.mic { position:relative; display:inline-block; margin:0 10px 0 0; width:14px; height:10px; border:2px solid currentColor; border-radius:0 0 8px 8px; border-top:none; }
+.mic:before,.mic:after { position:absolute; content:""; background:currentColor; }
+.mic:before { width:6px; height:12px; left:2px; top:-7px; border-radius:6px; }
+.mic:after { width:2px; height:4px; left:4px; top:9px; }
+footer { min-height:20px; padding:0 2px; color:#8da7ba; font-size:13px; justify-content:space-between; margin-top:1.4vh; }
+#result { color:#a0c4d4; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+#today { white-space:nowrap; margin-left:10px; }
+#storage { color:#ffca89; margin-top:5px; font-size:13px; }
+#overlay { display:flex; background:rgba(2,8,14,.86); align-items:center; justify-content:center; position:fixed; z-index:2; left:0; right:0; top:0; bottom:0; }
+.panel { padding:20px 24px; width:560px; max-width:95%; max-height:94%; overflow:auto; background:#10202d; border:1px solid #314858; border-radius:16px; }
+h2 { font-size:22px; font-weight:500; margin:0; flex:1; }
+#close { margin-right:-10px; font-size:26px; }
+.panel .row { margin-bottom:10px; }
+.panel input[type=text] { background:#07121b; padding:8px 12px; margin-bottom:12px; }
+.panel button + button { margin-left:8px; }
+.panel button:not(.primary):not(.bare) { background:#233947; }
+.panel button:not(.primary):not(.bare):hover { background:#335063; }
+.panel p { line-height:1.5; margin:8px 0 14px; color:#acc4d5; }
+#stepDetail { margin:0 0 12px; max-height:25vh; overflow:auto; }
+#stepDetail,.entry p { word-wrap:break-word; white-space:pre-wrap; color:#edf5fa; }
+#notes { padding:0; margin:0; list-style:none; }
+.entry { padding:12px 0; border-top:1px solid #314858; }
+.entry p { margin:0 0 10px; font-size:18px; }
+.entry button { font-size:14px; }
+#device label { display:flex; min-height:46px; cursor:pointer; align-items:center; }
+input[type=checkbox] { width:22px; height:22px; margin-right:12px; accent-color:#67e7d0; }
+#device p,#help { font-size:14px; }
+#trend { color:#6ee6d3; }
+#help { padding-top:12px; border-top:1px solid #314858; }
+@media(min-height:585px) { #step { font-size:39px; } }
+@media(max-height:440px) {
+  main { padding-bottom:6px; }
+  header { min-height:44px; }
+  #step { margin:3px 0 12px; font-size:25px; }
+  #book { margin-top:14px; padding-top:11px; }
+  form { padding:4px; }
+  footer { margin-top:4px; }
+}
+@media(max-width:750px) {
+  main { padding-left:3%; padding-right:3%; }
+  button,select { padding:0 10px; font-size:15px; }
+  .info { width:54%; padding-right:0; }
+  .face { width:43%; }
+  .actions > * + * { margin-left:5px; }
+  .prompt { padding:0 6px; }
+  #play { display:none; }
+  .brand { letter-spacing:2px; font-size:14px; }
+}
+@media(max-width:599px) {
+  main { height:auto; max-height:none; margin-top:0; }
+  header { height:54px; }
+  #fullscreen { font-size:13px; }
+  #power { margin-right:0; }
+  .dashboard { display:block; flex:none; }
+  .face { width:100%; height:38vh; min-height:215px; }
+  .info { width:100%; padding:0 2%; }
+  #step { font-size:26px; margin:4px 0 10px; }
+  #book { margin:16px 0; padding-top:12px; }
+  form { flex-wrap:wrap; }
+  #command { flex:1 0 83%; }
+  form button { flex:1; justify-content:center; }
+  .actions button,.actions select { height:46px; }
+  footer { font-size:12px; }
+  #today { display:none; }
+}
+/* Keep the input and both submit actions above the landscape keyboard. */
+@media(max-height:310px) and (min-width:600px) {
+  .typing main { min-height:0; justify-content:center; }
+  .typing header,.typing .dashboard { display:none; }
+  .panel { padding:8px 18px; }
+  .panel .row { margin-bottom:4px; }
+  .panel input[type=text] { margin-bottom:6px; }
+}
+
+/* Aatmn navigation */
+nav { display:flex; margin:0 auto; align-items:center; }
+nav button { background:transparent; color:#94aebb; font-size:15px; padding:0 13px; border-radius:0; position:relative; }
+nav button[aria-current] { color:#78efdc; }
+nav button[aria-current]:after { content:""; position:absolute; bottom:0; left:14px; right:14px; height:2px; background:#67e7d0; }
+#clipboardTab.unread:before { content:""; display:block; position:absolute; right:5px; top:7px; width:6px; height:6px; border-radius:50%; background:#ffbe72; }
+.status { margin:0; }
+#fullscreen { font-size:12px; }
+#power { margin-right:6px; font-size:13px; }
+#companion { flex:1; min-height:0; display:flex; align-items:center; }
+#buddy { width:52%; height:100%; min-width:0; display:flex; align-items:center; justify-content:center; background:none; padding:0; position:relative; }
+#portrait { display:block; }
+.welcome { flex:1; min-width:0; padding:0 2%; }
+#moment { color:#acc4d5; font-size:15px; font-weight:500; letter-spacing:.4px; }
+#hello { font-size:38px; line-height:1.12; font-weight:500; letter-spacing:-1.4px; margin:14px 0; }
+#thought { color:#aec6d6; line-height:1.5; font-size:17px; overflow:hidden; word-wrap:break-word; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; margin:0 0 25px; }
+#buddyActions button { margin-right:8px; }
+#buddyActions button:last-child { margin:0; }
+#buddyActions .primary { padding:0 20px; }
+main[data-view="lab"] form,main[data-view="clipboard"] form,
+main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; }
+#lab,#clipboard { flex:1; display:flex; min-height:0; flex-direction:column; padding:2vh 0 0; }
+.sectionTitle { display:flex; align-items:center; margin-bottom:2vh; }
+.sectionTitle h2 { font-size:24px; letter-spacing:-.7px; }
+.sectionTitle button { margin-left:8px; font-size:14px; }
+#labStatus,#expires { font-size:14px; color:#77e6d3; }
+.scope { display:flex; min-height:0; flex:1; }
+.channels { width:32%; min-width:174px; padding-right:2%; display:flex; flex-direction:column; }
+.channels button { flex:1; display:flex; align-items:center; justify-content:space-between; color:#adc3d2; font-size:14px; margin-bottom:3px; min-height:36px; text-align:left; padding:0 12px; background:transparent; }
+.channels button:hover { background:#122431; }
+.channels button[aria-pressed=true] { color:#79efda; background:#133139; }
+.channels span { color:inherit; font-size:13px; white-space:nowrap; margin-left:4px; }
+.trace { min-width:0; flex:1; display:flex; flex-direction:column; border-left:1px solid #253946; padding:0 0 0 3%; }
+.trace .label { font-size:11px; }
+#reading { font-size:39px; font-weight:500; letter-spacing:-1.2px; color:#7deed9; line-height:1.25; }
+#axes { font-size:14px; color:#adc3d2; }
+#plot { flex:1; min-height:0; position:relative; }
+#graph { width:100%; height:100%; position:absolute; left:0; top:0; }
+#detail,.muted { font-size:14px; color:#9bb2c4; line-height:1.5; margin:4px 0; }
+#clipIntro { width:80%; max-width:540px; margin:auto; text-align:center; }
+#clipIntro h2 { font-size:30px; letter-spacing:-.8px; margin-bottom:14px; }
+#clipIntro p { font-size:16px; }
+#clipIntro .primary { margin:20px auto 10px; }
+#linkUp { display:flex; flex:1; min-height:0; align-items:center; }
+.instructions { width:43%; padding-right:3%; }
+.address { font-size:20px; font-weight:500; word-wrap:break-word; margin:5px 0 20px; color:#d5ecfa; }
+#passcode { font:600 36px monospace; color:#69ebd2; letter-spacing:2px; }
+#clipText { flex:1; display:flex; flex-direction:column; min-height:0; height:100%; max-height:430px; min-width:0; padding:1vh 0; }
+#incoming { flex:1; min-height:46px; margin:10px 0; background:#10212e; border:1px solid #253f4f; padding:12px; border-radius:12px; color:#e2eef6; white-space:pre-wrap; word-wrap:break-word; overflow:auto; font-size:16px; line-height:1.5; font-family:inherit; }
+#clipText .row { justify-content:flex-start; }
+#clipText button { margin-right:6px; font-size:14px; }
+#clipText .primary { width:100%; margin-top:10px; }
+#clipReport { min-height:20px; margin-top:10px; text-align:center; color:#90dbd3; font-size:14px; }
+@media(max-width:900px) {
+  nav button { font-size:14px; padding:0 10px; }
+  .brand { letter-spacing:2px; }
+  #hello { font-size:32px; }
+  #power { font-size:12px; }
+  #clipText .row button { padding:0 9px; }
+  .address { font-size:17px; }
+  #passcode { font-size:31px; }
+}
+@media(max-width:779px) {
+  nav button { padding:0 7px; font-size:13px; }
+  nav button[aria-current]:after { left:6px; right:6px; }
+  .brand { font-size:12px; letter-spacing:1px; }
+  .mark { margin-right:5px; }
+  .mark i { width:3px; margin-right:2px; }
+  #buddy { width:48%; }
+  #power { margin-right:0; font-size:11px; }
+  #fullscreen { font-size:11px; padding:0 3px; }
+  #hello { font-size:29px; }
+  #thought { font-size:15px; }
+  .channels button { font-size:12px; padding:0 6px; }
+  .channels span { font-size:11px; }
+  .address { font-size:15px; }
+  #detail,.muted,#clipIntro p { font-size:13px; }
+  #clipText .row button { font-size:13px; }
+  #buddyActions .primary { padding:0 12px; }
+}
+@media(max-height:440px) {
+  #lab,#clipboard { padding-top:5px; }
+  .sectionTitle { margin-bottom:5px; }
+  .sectionTitle h2 { font-size:20px; }
+  #reading { font-size:30px; }
+  #hello { margin:7px 0; }
+  #thought { margin-bottom:12px; }
+  #clipText { padding:0; }
+  #clipReport { margin-top:6px; }
+  #detail { font-size:13px; line-height:1.3; }
+}
+@media(max-width:599px) {
+  header { flex-wrap:wrap; height:auto; max-height:none; }
+  nav { order:3; width:100%; justify-content:space-between; }
+  .status { margin-left:auto; }
+  #companion,#linkUp,.scope { display:block; }
+  #buddy { height:36vh; min-height:200px; width:100%; }
+  .welcome { margin:15px 0 25px; }
+  .channels,.instructions { width:100%; }
+  #plot { min-height:165px; }
+  .trace { margin:20px 0; }
+  #linkUp { flex:none; }
+  #clipIntro { margin:10vh auto; }
+  #clipText { height:260px; margin-top:20px; }
+  #labStatus { display:none; }
+  .sectionTitle button { font-size:12px; margin-left:3px; }
+}
+@media(max-height:310px) and (min-width:600px) {
+  .typing #companion { display:none; }
+}
+
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>AATMN</div>
+  <nav aria-label="Views">
+    <button id="companionTab">Companion</button>
+    <button id="deskTab">Desk</button>
+    <button id="labTab">Sensor lab</button>
+    <button id="clipboardTab">Clipboard</button>
+  </nav>
+  <div class="status">
+    <span id="power"></span>
+    <button class="bare" id="fullscreen" hidden>Full screen</button>
+    <button class="bare" id="controls" aria-label="Desk settings and commands" title="Desk settings and commands">
+      <span class="sliders" aria-hidden="true"><i></i><i></i><i></i></span>
+    </button>
+  </div>
+</header>
+
+<section id="companion" aria-label="Companion">
+  <button id="buddy" aria-label="Say hello to Aatmn" title="Say hello"><canvas id="portrait"></canvas></button>
+  <div class="welcome">
+    <div id="moment"></div>
+    <h1 id="hello"></h1>
+    <p id="thought"></p>
+    <div class="row" id="buddyActions">
+      <button class="primary" id="buddyFocus">Start focus</button>
+      <button id="buddyTask">Set next step</button>
+    </div>
+  </div>
+</section>
+<section id="lab" hidden>
+  <div class="sectionTitle">
+    <h2>Sensor lab</h2><span id="labStatus"></span>
+    <button id="freeze">Freeze</button><button id="resetPlot">Reset</button>
+  </div>
+  <div class="scope">
+    <div class="channels" id="channels"></div>
+    <div class="trace">
+      <div id="metric" class="label"></div>
+      <div class="row"><div id="reading"></div></div>
+      <div id="axes"></div>
+      <div id="plot"><canvas id="graph" role="img" aria-label="Recent sensor readings"></canvas></div>
+      <p id="detail"></p>
+    </div>
+  </div>
+</section>
+<section id="clipboard" hidden>
+  <div id="clipIntro">
+    <h2>Wireless clipboard</h2>
+    <p class="muted" id="clipHow">Send text, links and code between the Xperia and a browser on the same Wi-Fi.</p>
+    <button id="share" class="primary">Start 15-minute session</button>
+    <p class="muted" id="clipSafety">Use trusted Wi-Fi. HTTP sends the text and code unencrypted.</p>
+  </div>
+  <div class="sectionTitle" id="clipTitle" hidden>
+    <h2>Wireless clipboard</h2><span id="expires"></span><button id="disconnect">Stop sharing</button>
+  </div>
+  <div id="linkUp" hidden>
+    <div class="instructions">
+      <div class="label">Open on the other device</div>
+      <div class="address" id="url"></div>
+      <div class="label">Session code</div>
+      <div id="passcode"></div>
+      <p class="muted">Keep Aatmn in the foreground. Anyone connected can read or replace this text.</p>
+    </div>
+    <div id="clipText">
+      <div class="label">Shared text</div>
+      <pre id="incoming"></pre>
+      <div class="row">
+        <button id="copyClip">Copy</button>
+        <button id="noteClip">Save note</button>
+        <button class="bare" id="clearClip">Clear</button>
+      </div>
+      <button class="primary" id="pushClip">Share phone clipboard</button>
+    </div>
+  </div>
+  <div id="clipReport" role="status"></div>
+</section>
+<section id="desk" class="dashboard" aria-label="Desk">
+  <div class="face"><canvas id="dial" role="img"></canvas></div>
+  <section class="info" aria-label="Current task">
+    <div class="label" id="mode">Up next</div>
+    <button id="step" title="Edit next step"><span id="stepText">Set a next step</span></button>
+    <div class="actions">
+      <button class="primary" id="focus"><span id="play" aria-hidden="true">▶</span><span id="action">Start focus</span></button>
+      <select id="duration" aria-label="Focus length">
+        <option value="5">5 min</option><option value="15">15 min</option>
+        <option value="25" selected>25 min</option><option value="45">45 min</option><option value="50">50 min</option>
+      </select>
+      <button id="stop" hidden>End</button>
+      <button id="giveBreak">Break<span> · 5m</span></button>
+    </div>
+    <button id="book">
+      <span class="row"><span class="label">Notebook</span><span id="count"></span></span>
+      <span id="latest"></span>
+    </button>
+  </section>
+</section>
+<form id="form">
+  <span class="prompt" aria-hidden="true">›</span>
+  <input id="command" aria-label="Command or note" type="text" maxlength="500" autocomplete="off" placeholder="Type a command or note…">
+  <button class="bare" type="button" id="remember">Save note</button>
+  <button type="submit" class="primary" id="run">Run</button>
+  <button type="button" id="voice" hidden><span class="mic" aria-hidden="true"></span>Speak</button>
+</form>
+<footer>
+  <span id="result" role="status" aria-live="polite"></span>
+  <span id="today"></span>
+</footer>
+<div id="storage" role="alert" hidden>Storage unavailable. Changes may be lost when you close Aatmn.</div>
+</main>
+<div id="overlay" hidden>
+  <section class="panel" role="dialog" aria-modal="true" aria-labelledby="heading">
+    <div class="row"><h2 id="heading"></h2><button class="bare" id="close" aria-label="Close">×</button></div>
+    <div id="taskPanel" hidden>
+      <p id="stepDetail" hidden></p>
+      <input type="text" id="editor" maxlength="500" placeholder="What should I show when you come back?" aria-label="Next step">
+      <div class="row"><button id="editStep" hidden>Edit</button><button id="saveStep" class="primary">Set next step</button><button id="done">Mark done</button></div>
+    </div>
+    <div id="notesPanel" hidden>
+      <input type="text" id="query" placeholder="Search notes" aria-label="Search notes">
+      <ol id="notes"></ol>
+      <button id="more" hidden>Show more</button>
+    </div>
+    <div id="settingsPanel" hidden>
+      <div id="device" hidden>
+        <div id="trend"></div>
+        <label><input id="auto" type="checkbox">Open when connected to power</label>
+        <p>Also opens after a restart on power. The display stays awake while Aatmn is visible and plugged in.</p>
+        <label><input id="gesture" type="checkbox">Hand controls</label>
+        <p id="sensorHint">Cover the sensor near the earpiece, then release. A quick pass opens or closes notes. Hold for 1–3 seconds to start, pause or resume a timer.</p>
+      </div>
+      <p id="help">Try “Focus for 40 minutes”, “Next check the figures”, “Remember to send the draft”, “Where was I?” or “Find draft”.</p>
+      <p id="voiceHelp"></p>
+      <p id="updates"></p>
+    </div>
+  </section>
+</div>
+<script>
+(function () {
+  'use strict';
+  function byId(id) { return document.getElementById(id); }
+  var phone = window.Xperia;
+  var input = byId('command');
+  var dial = byId('dial');
+  var context = dial.getContext('2d');
+  var storageKey = 'jarvis-desk.v1';
+  var state = { notes: [], endsAt: 0 };
+  var panel = '', noteLimit = 12, listening = false;
+  var recognition, chargeStart, messageTimeout, lastControl;
+  var release = '__AATMN_RELEASE__';
+
+  try {
+    var saved = JSON.parse((phone ? phone.readState() : localStorage.getItem(storageKey)) || 'null');
+    if (saved && Array.isArray(saved.notes) && typeof saved.endsAt === 'number') state = saved;
+  } catch (error) {
+    byId('storage').hidden = false;
+  }
+  state.step = state.step || '';
+  state.paused = state.paused || 0;
+  state.total = state.total || Math.max(1500000, state.endsAt - Date.now());
+  state.kind = state.kind || 'Focus';
+  state.length = state.length || 25;
+  byId('duration').value = String(state.length);
+
+  function persist() {
+    try {
+      var json = JSON.stringify(state);
+      if (phone) {
+        if (!phone.saveState(json)) throw new Error('Storage unavailable');
+      } else {
+        localStorage.setItem(storageKey, json);
+      }
+      byId('storage').hidden = true;
+    } catch (error) {
+      byId('storage').hidden = false;
+    }
+  }
+
+  function hint() {
+    if (phone && byId('gesture').checked) return 'Quick pass for notes · Hold 1–3s for the timer';
+    return 'Try “Focus for 20 minutes” or “Find draft”';
+  }
+
+  function say(message) {
+    clearTimeout(messageTimeout);
+    byId('result').textContent = message;
+    messageTimeout = setTimeout(function () { byId('result').textContent = hint(); }, 6500);
+  }
+
+  function show(nextPanel, heading) {
+    if (!panel) lastControl = document.activeElement;
+    panel = nextPanel;
+    byId('overlay').hidden = false;
+    byId('heading').textContent = heading;
+    byId('taskPanel').hidden = panel !== 'task';
+    byId('notesPanel').hidden = panel !== 'notes';
+    byId('settingsPanel').hidden = panel !== 'settings';
+    byId('heading').parentNode.parentNode.scrollTop = 0;
+    byId('close').focus();
+  }
+
+  window.closeDeskPanel = function () {
+    if (!panel) {
+      if (screen === 'lab' || screen === 'clipboard') { switchTo('companion'); return true; }
+      return false;
+    }
+    panel = '';
+    byId('overlay').hidden = true;
+    if (lastControl && lastControl.focus && lastControl !== input) lastControl.focus();
+    return true;
+  };
+  byId('close').onclick = window.closeDeskPanel;
+  byId('overlay').onclick = function (event) {
+    if (event.target === this) window.closeDeskPanel();
+  };
+  document.onkeydown = function (event) {
+    if (event.keyCode === 27) window.closeDeskPanel();
+    if (panel && event.keyCode === 9) {
+      var items = byId('overlay').querySelectorAll('button,input');
+      var last = items.length - 1;
+      while (last && (!items[last].offsetWidth || items[last].disabled)) last--;
+      if (event.shiftKey && document.activeElement === items[0]) {
+        event.preventDefault();
+        items[last].focus();
+      } else if (!event.shiftKey && document.activeElement === items[last]) {
+        event.preventDefault();
+        items[0].focus();
+      }
+    }
+  };
+
+  function updateDesk() {
+    byId('stepText').textContent = state.step || 'Set a next step';
+    byId('latest').textContent = state.notes[0] || 'Save a note to pick up here later.';
+    byId('latest').className = state.notes.length ? '' : 'empty';
+    byId('count').textContent = state.notes.length ? state.notes.length + '  ›' : 'View  ›';
+    var active = state.endsAt || state.paused;
+    byId('mode').textContent = state.kind === 'Focus' && active ? 'In focus' : 'Up next';
+    byId('action').textContent = state.endsAt ? 'Pause' : state.paused ? 'Resume' : 'Start focus';
+    byId('play').textContent = state.endsAt ? 'Ⅱ' : '▶';
+    byId('duration').hidden = !!active;
+    byId('giveBreak').hidden = !!active;
+    byId('stop').hidden = !active;
+    draw();
+  }
+
+  function setStep(text) {
+    if (!text) {
+      byId('editor').focus();
+      return false;
+    }
+    state.step = text;
+    persist();
+    updateDesk();
+    window.closeDeskPanel();
+    say('Next step updated.');
+    return true;
+  }
+  function editStep() {
+    byId('stepDetail').hidden = byId('editStep').hidden = true;
+    byId('editor').hidden = byId('saveStep').hidden = false;
+    byId('done').hidden = true;
+    byId('editor').focus();
+  }
+  byId('editStep').onclick = editStep;
+  byId('step').onclick = function () {
+    show('task', 'Next step');
+    byId('stepDetail').textContent = state.step;
+    byId('editor').value = state.step;
+    byId('editor').hidden = byId('saveStep').hidden = true;
+    byId('stepDetail').hidden = byId('editStep').hidden = byId('done').hidden = false;
+    if (!state.step) editStep();
+  };
+  byId('saveStep').onclick = function () { setStep(byId('editor').value.trim()); };
+  byId('editor').onkeydown = function (event) {
+    if (event.keyCode === 13) setStep(this.value.trim());
+  };
+  byId('done').onclick = function () {
+    react('celebrate',4);
+    state.notes.unshift('Done · ' + state.step);
+    state.step = '';
+    persist();
+    updateDesk();
+    window.closeDeskPanel();
+    say('Completed step added to your notebook.');
+  };
+
+  function remember(text) {
+    if (!text) {
+      say('Enter a note to save.');
+      input.focus();
+      return false;
+    }
+    state.notes.unshift(text);
+    persist();
+    updateDesk();
+    say('Note saved.');
+    return true;
+  }
+
+  function noteRow(text, index) {
+    var item = document.createElement('li');
+    item.className = 'entry';
+    var description = document.createElement('p');
+    description.textContent = text;
+    item.appendChild(description);
+    var pin = document.createElement('button');
+    pin.textContent = 'Set as next step';
+    pin.onclick = function () { setStep(text); };
+    item.appendChild(pin);
+    if (exchange) {
+      var copy = document.createElement('button');
+      copy.textContent = 'Copy';
+      copy.onclick = function () {
+        exchange.copy(text);
+        copy.textContent = 'Copied';
+        setTimeout(function () { copy.textContent = 'Copy'; }, 1800);
+      };
+      item.appendChild(copy);
+    }
+    var remove = document.createElement('button');
+    remove.className = 'bare';
+    remove.textContent = 'Delete';
+    remove.onclick = function () {
+      if (remove.textContent === 'Delete') {
+        remove.textContent = 'Confirm delete';
+        setTimeout(function () { remove.textContent = 'Delete'; }, 4000);
+        return;
+      }
+      state.notes.splice(index, 1);
+      persist();
+      renderNotes();
+      updateDesk();
+    };
+    item.appendChild(remove);
+    return item;
+  }
+
+  function renderNotes() {
+    var list = byId('notes');
+    var query = byId('query').value.toLowerCase().trim();
+    list.textContent = '';
+    var shown = 0;
+    for (var i = 0; i < state.notes.length; i++) {
+      if (state.notes[i].toLowerCase().indexOf(query) === -1) continue;
+      if (shown === noteLimit) break;
+      list.appendChild(noteRow(state.notes[i], i));
+      shown++;
+    }
+    byId('more').hidden = i === state.notes.length;
+    if (!shown) list.textContent = query ? 'No matching notes.' : 'Enter a thought in the command box and choose Save note.';
+  }
+
+  function openNotes(query) {
+    byId('query').value = query || '';
+    noteLimit = 12;
+    renderNotes();
+    show('notes', 'Notebook');
+  }
+  byId('book').onclick = function () { openNotes(); };
+  byId('more').onclick = function () { noteLimit += 12; renderNotes(); };
+  byId('query').oninput = function () { noteLimit = 12; renderNotes(); };
+  byId('remember').onclick = function () {
+    if (remember(input.value.trim())) input.value = '';
+  };
+
+  function start(minutes, kind) {
+    if (minutes < 1 || minutes > 180) {
+      say('Choose between 1 and 180 minutes.');
+      return false;
+    }
+    state.total = minutes * 60000;
+    state.endsAt = Date.now() + state.total;
+    state.paused = 0;
+    state.completed = false;
+    state.kind = kind;
+    persist();
+    updateDesk();
+    say(kind + ' started for ' + minutes + ' min.');
+    return true;
+  }
+
+  function stop() {
+    state.endsAt = state.paused = 0;
+    state.completed = false;
+    persist();
+    updateDesk();
+    say('Timer stopped.');
+  }
+
+  function toggle() {
+    if (state.endsAt) {
+      if (state.endsAt <= Date.now()) return tick();
+      state.paused = state.endsAt - Date.now();
+      state.endsAt = 0;
+    } else if (state.paused) {
+      state.endsAt = Date.now() + state.paused;
+      state.paused = 0;
+    } else {
+      start(state.length, 'Focus');
+      return;
+    }
+    persist();
+    updateDesk();
+    say(state.paused ? 'Timer paused.' : 'Timer resumed.');
+  }
+
+  function tick() {
+    if (state.endsAt && Date.now() >= state.endsAt) {
+      var end = state.endsAt;
+      if (state.kind === 'Focus') {
+        var day = new Date(end).toDateString();
+        state.minutes = (state.day === day ? state.minutes : 0) + Math.round(state.total / 60000);
+        state.day = day;
+      }
+      state.endsAt = 0;
+      state.completed = true;
+      persist();
+      updateDesk();
+      if (Date.now() - end < 10000) react('celebrate',5);
+      if (phone && Date.now() - end < 10000) phone.pulse();
+      say(state.kind + ' complete.');
+    } else {
+      draw();
+    }
+  }
+
+  byId('duration').onchange = function () { state.length = Number(this.value); persist(); };
+  byId('focus').onclick = toggle;
+  byId('stop').onclick = stop;
+  byId('giveBreak').onclick = function () { start(5, 'Break'); };
+
+  function two(number) { return ('0' + number).slice(-2); }
+  var ink = '#effafa', mint = '#69ebd2', muted = '#91afc0';
+  var days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  function arc(radius, fraction, width, color) {
+    context.beginPath();
+    context.arc(0, 0, radius, -Math.PI / 2, Math.PI * (2 * fraction - 0.5));
+    context.lineWidth = width;
+    context.strokeStyle = color;
+    context.stroke();
+  }
+
+  function label(text, y, size, color, weight) {
+    context.fillStyle = color;
+    context.font = weight + ' ' + size + 'px "Helvetica Neue", Roboto, Arial, sans-serif';
+    context.fillText(text, 0, y);
+  }
+
+  // Draw in a fixed coordinate system to keep the dial sharp on a high-density screen.
+  function resizeDial() {
+    if (!dial.parentNode.clientHeight) return;
+    var size = Math.floor(Math.min(dial.parentNode.clientWidth, dial.parentNode.clientHeight) * 0.98);
+    dial.width = dial.height = Math.round(size * Math.min(3, window.devicePixelRatio || 1));
+    dial.style.width = dial.style.height = size + 'px';
+    draw();
+  }
+
+  function draw() {
+    if (chargeStart) showTrend();
+    if (screen !== 'desk') {
+      byId('today').textContent = (state.day === new Date().toDateString() ? state.minutes : 0) + ' min focused today';
+      return;
+    }
+    var now = new Date();
+    var clock = two(now.getHours()) + ':' + two(now.getMinutes());
+    var date = days[now.getDay()] + ', ' + now.getDate() + ' ' + months[now.getMonth()];
+    var seconds = Math.max(0, Math.ceil((state.paused || state.endsAt - now.getTime()) / 1000));
+    var active = !!(state.endsAt || state.paused);
+    var fraction = active ? Math.min(1, seconds * 1000 / state.total) : now.getSeconds() / 60;
+    var display = active ? Math.floor(seconds / 60) + ':' + two(seconds % 60) : clock;
+    var caption = active ? (state.paused ? 'PAUSED' : state.kind.toUpperCase()) : date.toUpperCase();
+    var accent = active && (state.paused || state.kind === 'Break') ? '#ffbd71' : mint;
+    var bottom = active ? clock : state.completed ? state.kind + ' complete' : '';
+    dial.setAttribute('aria-label', caption + ' ' + display + ' ' + bottom);
+    var focusToday = state.day === now.toDateString() ? state.minutes : 0;
+    byId('today').textContent = focusToday + ' min focused today';
+    var scale = dial.width / 360;
+    context.setTransform(scale, 0, 0, scale, dial.width / 2, dial.height / 2);
+    context.clearRect(-180, -180, 360, 360);
+    var glow = context.createRadialGradient(0, 0, 32, 0, 0, 180);
+    glow.addColorStop(0, '#102933');
+    glow.addColorStop(1, '#081119');
+    context.fillStyle = glow;
+    context.fillRect(-180, -180, 360, 360);
+    arc(166, 1, 1, '#1b3341');
+    arc(148, 1, 4, '#203943');
+    arc(148, fraction, 4, accent);
+    arc(120, 1, 1, '#233946');
+    context.save();
+    for (var i = 0; i < 120; i++) {
+      var major = i % 10 === 0;
+      context.fillStyle = major ? '#94b9c9' : '#365666';
+      context.fillRect(major ? -1 : -0.5, -138, major ? 2 : 1, major ? 10 : 4);
+      context.rotate(Math.PI / 60);
+    }
+    context.restore();
+    context.save();
+    context.rotate(fraction * 2 * Math.PI);
+    context.fillStyle = accent;
+    context.shadowBlur = 12 * scale;
+    context.shadowColor = accent;
+    context.beginPath();
+    context.arc(0, -148, 5, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    label(caption, -59, 15, active ? accent : muted, '600');
+    label(display, 2, display.length > 5 ? 63 : 75, ink, '400');
+    if (bottom) {
+      label(bottom, 63, 18, active ? muted : mint, '500');
+    } else {
+      label(two(now.getSeconds()), 63, 22, mint, '500');
+      context.fillStyle = '#345b65';
+      context.fillRect(-56, 62, 26, 1);
+      context.fillRect(30, 62, 26, 1);
+    }
+
+  }
+
+  function run(raw) {
+    var command = raw.trim().replace(/^(?:hey\s+)?(?:aatmn|jarvis)[\s,]+/i, '');
+    var duration = /^(focus|break|(?:start|set)(?: a)? timer|timer)(?: for)?\s+(\d{1,3})(?:\s*-?\s*(?:minutes?|mins?|m))?[.!]?$/i.exec(command);
+    var note = /^(?:remember|save note)\s+(.+)$/i.exec(command);
+    var search = /^find\s+(.+)$/i.exec(command);
+    var next = /^next(?: step)?[,:]?\s+(.+)$/i.exec(command);
+    if (duration) return start(Number(duration[2]), duration[1].toLowerCase() === 'break' ? 'Break' : 'Focus');
+    if (/^focus[.!]?$/i.test(command)) return start(state.length, 'Focus');
+    if (/^break[.!]?$/i.test(command)) return start(5, 'Break');
+    if (note) return remember(note[1]);
+    if (next) return setStep(next[1]);
+    if (/^(?:stop|cancel)(?: the)? timer[.!]?$/i.test(command)) {
+      stop();
+    } else if (/^pause(?: the)?(?: timer)?[.!]?$/i.test(command)) {
+      if (state.endsAt) toggle(); else say('No timer running.');
+    } else if (/^resume(?: the)? timer[.!]?$/i.test(command)) {
+      if (state.paused) toggle(); else say('No paused timer.');
+    } else if (/^(?:resume|where was i)[?.!]?$/i.test(command)) {
+      if (state.step) byId('step').click(); else openNotes();
+    } else if (search) {
+      openNotes(search[1]);
+    } else {
+      say('Use Save note for free text. Open settings for commands.');
+      return false;
+    }
+    return true;
+  }
+  byId('form').onsubmit = function (event) {
+    event.preventDefault();
+    if (run(input.value)) {
+      input.value = '';
+      input.blur();
+    }
+  };
+
+  function finishVoice(text) {
+    listening = false;
+    byId('voice').disabled = false;
+    if (text) {
+      input.value = text.slice(0, 500);
+      say('Review the text, then choose Run or Save note.');
+    } else {
+      say('No speech received. Try again or type a command.');
+    }
+  }
+  var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var hasVoice = phone ? phone.hasVoice() : !!Recognition;
+  byId('voice').hidden = !hasVoice;
+  byId('voiceHelp').textContent = hasVoice ?
+    'Speak uses your device’s speech service. It may send audio online.' :
+    'Voice unavailable. Try keyboard dictation if available.';
+  byId('voice').onclick = function () {
+    if (input.value.trim()) {
+      say('Save or clear the current text before speaking.');
+      return;
+    }
+    listening = true;
+    byId('voice').disabled = true;
+    say('Listening… Your speech service may use the internet.');
+    if (phone) {
+      phone.listen();
+      return;
+    }
+    try {
+      recognition = new Recognition();
+      recognition.lang = navigator.language || 'en-US';
+      recognition.onresult = function (event) { finishVoice(event.results[0][0].transcript); };
+      recognition.onerror = function () { finishVoice(''); };
+      recognition.onend = function () { if (listening) finishVoice(''); };
+      recognition.start();
+    } catch (error) {
+      finishVoice('');
+    }
+  };
+
+  function showTrend() {
+    var age = Math.max(0, Math.floor((Date.now() - chargeStart.time) / 60000));
+    byId('trend').textContent = 'On power for ' + age + ' min · ' + chargeStart.level + '% → ' + chargeStart.last + '%';
+  }
+  window.deskEvent = function (type, value) {
+    if (type === 'sensors') return receiveSensors(value);
+    if (type === 'temperature') { batteryTemp = Number(value); return; }
+    if (type === 'power') {
+      var parts = value.split('|');
+      var plugged = parts[0] !== 'Battery';
+      byId('power').className = plugged ? 'live' : '';
+      byId('power').textContent = parts[0] + ' · ' + parts[1] + '%';
+      if (plugged) {
+        if (!chargeStart) chargeStart = { time:Date.now(), level:parts[1] };
+        chargeStart.last = parts[1];
+        showTrend();
+      } else {
+        chargeStart = null;
+        byId('trend').textContent = 'Running on battery';
+      }
+    } else if (type === 'speech') {
+      finishVoice(value);
+    } else if (type === 'sensorError') {
+      byId('gesture').checked = false;
+      byId('sensorHint').textContent = 'The proximity sensor could not start.';
+    } else if (type === 'cover' && (screen === 'desk' || screen === 'companion') && byId('gesture').checked && !listening) {
+      if (panel === 'settings') {
+        byId('sensorHint').textContent = Number(value) < 1000 ?
+          'Quick pass detected. Outside settings this toggles the notebook.' :
+          'Hold detected. Outside settings this starts, pauses or resumes the timer.';
+      } else if (panel === 'notes' && Number(value) < 1000) {
+        window.closeDeskPanel();
+      } else if (!panel && !input.value && document.activeElement !== input) {
+        if (Number(value) < 1000) openNotes(); else toggle();
+      }
+    }
+  };
+
+  byId('controls').onclick = function () { show('settings', 'Desk settings'); };
+  if (phone) {
+    byId('device').hidden = false;
+    byId('auto').checked = phone.openOnPower();
+    byId('auto').onchange = function () { phone.setOpenOnPower(this.checked); };
+    byId('gesture').disabled = !phone.hasProximity();
+    if (byId('gesture').disabled) byId('sensorHint').textContent = 'No proximity sensor detected.';
+    byId('gesture').checked = phone.gestures();
+    byId('gesture').onchange = function () {
+      phone.setGestures(this.checked);
+      say(hint());
+    };
+  }
+  var root = document.documentElement;
+  var fullscreen = root.requestFullscreen || root.webkitRequestFullscreen;
+  byId('fullscreen').hidden = !!phone || !fullscreen;
+  byId('fullscreen').onclick = function () {
+    try {
+      var request = fullscreen.call(root);
+      if (request && request.catch) request.catch(function () { say('Full screen unavailable.'); });
+    } catch (error) { say('Full screen unavailable.'); }
+  };
+
+  function readyToUpdate() {
+    return !document.hidden && !panel && !state.endsAt && !state.paused && !input.value.trim() && !listening;
+  }
+  function checkForUpdate() {
+    if (!readyToUpdate()) return;
+    var request = new XMLHttpRequest();
+    request.open('GET', './version.txt?check=' + Date.now(), true);
+    request.timeout = 10000;
+    request.onload = function () {
+      var available = request.responseText.trim();
+      if (request.status === 200 && /^[a-f0-9]{40}$/.test(available) &&
+          available !== release && readyToUpdate()) {
+        say('Opening the new dashboard build…');
+        window.location.replace('./?build=' + available);
+      }
+    };
+    request.send();
+  }
+
+  if (/^[a-f0-9]{40}$/.test(release) && /^https?:$/.test(window.location.protocol)) {
+    byId('updates').textContent = 'Build ' + release.slice(0, 7) + ' · Automatic updates';
+    setInterval(checkForUpdate, 60000);
+  }
+
+  var screen = '', lastVisit = Date.now(), clipActive = false;
+  var portrait = byId('portrait'), brush = portrait.getContext('2d');
+  var gaze = 0, tilt = 0, lookX = 0, lookY = 0;
+  var reactionUntil = 0, reaction = '', darkSince = 0, near = false, previousKnock = 0;
+  var lastFrame = 0, lastMessage = '';
+  var views = ['companion','desk','lab','clipboard'];
+
+  function switchTo(name) {
+    if (views.indexOf(name) < 0) return;
+    if (panel) window.closeDeskPanel();
+    screen = name;
+    document.querySelector('main').setAttribute('data-view', name);
+    views.forEach(function (item) {
+      byId(item).hidden = item !== name;
+      var tab = byId(item + 'Tab');
+      if (item === name) tab.setAttribute('aria-current', 'page');
+      else tab.removeAttribute('aria-current');
+    });
+    near = false;
+    darkSince = 0;
+    if (phone && phone.selectScreen) phone.selectScreen(name);
+    if (name === 'clipboard') {
+      byId('clipboardTab').className = '';
+      refreshClip();
+    }
+    if (name === 'lab') {
+      resetLab();
+      renderLab();
+    }
+    resizeViews();
+  }
+
+  function react(mood, seconds) {
+    reaction = mood;
+    reactionUntil = Date.now() + seconds * 1000;
+    lastVisit = Date.now();
+  }
+  function moodAt(now) {
+    if (listening) return 'listen';
+    if (reactionUntil > now) return reaction;
+    if (near) return 'hello';
+    if (state.endsAt && state.kind === 'Focus') return 'focus';
+    if (darkSince && now - darkSince > 4500 && now - lastVisit > 4500) return 'sleep';
+    return 'idle';
+  }
+
+  function companionMessage() {
+    var now = new Date();
+    var mood = moodAt(now.getTime());
+    var hours = now.getHours();
+    var hello = 'Good ' + (hours < 12 ? 'morning.' : hours < 17 ? 'afternoon.' : 'evening.');
+    var thought = state.step || state.notes[0] || 'What would you like to work on?';
+    var active = state.paused || state.endsAt;
+    var time = two(hours) + ':' + two(now.getMinutes()) + '   ·   ' +
+        days[now.getDay()] + ', ' + now.getDate() + ' ' + months[now.getMonth()];
+    if (active) {
+      var left = Math.max(0, Math.ceil((state.paused || state.endsAt - now.getTime()) / 1000));
+      hello = Math.floor(left / 60) + ':' + two(left % 60);
+      time += '   ·   ' + (state.paused ? 'Paused' : state.kind);
+      thought = state.step || (state.kind === 'Break' ? 'Time to stretch.' : 'Focus session in progress.');
+    } else if (mood === 'celebrate') hello = 'Nicely done!';
+    else if (mood === 'hello') hello = 'Hello there!';
+    else if (mood === 'knock') hello = 'Felt that!';
+    else if (mood === 'sleep') hello = 'Resting…';
+    else if (mood === 'listen') hello = 'Listening…';
+    else if (mood === 'mail') hello = 'Text received.';
+    var key = [time,hello,thought,state.step,active,state.paused].join('|');
+    if (key === lastMessage) return;
+    lastMessage = key;
+    byId('moment').textContent = time;
+    byId('hello').textContent = hello;
+    byId('thought').textContent = thought;
+    byId('buddyFocus').textContent = state.endsAt ? 'Pause' : state.paused ? 'Resume' : 'Start focus';
+    byId('buddyTask').textContent = active ? 'End timer' : state.step ? 'View task' : 'Set next step';
+  }
+
+  byId('buddyFocus').onclick = toggle;
+  byId('buddyTask').onclick = function () {
+    if (state.endsAt || state.paused) stop();
+    else byId('step').click();
+  };
+  byId('buddy').onclick = function () { react('hello', 3); };
+  document.addEventListener('mousemove', function (event) {
+    if (screen !== 'companion') return;
+    var box = portrait.getBoundingClientRect();
+    lookX = Math.max(-1, Math.min(1, (event.clientX - box.left - box.width / 2) / 160));
+    lookY = Math.max(-1, Math.min(1, (event.clientY - box.top - box.height * .4) / 125));
+    lastVisit = Date.now();
+  });
+
+  // All shapes use a 400 by 350 coordinate system. Rotate and light the head
+  // separately so its shell, glass and expression move together.
+  function shade(x, y, endX, endY, colors) {
+    var fill = brush.createLinearGradient(x, y, endX, endY);
+    colors.forEach(function (color, i) { fill.addColorStop(i / (colors.length - 1), color); });
+    return fill;
+  }
+  function oval(x, y, rx, ry, fill) {
+    brush.save();
+    brush.translate(x,y);
+    brush.scale(rx,ry);
+    brush.beginPath();
+    brush.arc(0,0,1,0,Math.PI * 2);
+    brush.fillStyle = fill;
+    brush.fill();
+    brush.restore();
+  }
+  function capsule(x, y, w, h, radius, fill) {
+    brush.beginPath();
+    brush.moveTo(x + radius,y);
+    brush.arcTo(x + w,y,x + w,y + h,radius);
+    brush.arcTo(x + w,y + h,x,y + h,radius);
+    brush.arcTo(x,y + h,x,y,radius);
+    brush.arcTo(x,y,x + w,y,radius);
+    brush.closePath();
+    brush.fillStyle = fill;
+    brush.fill();
+  }
+  function curve(x,y,midX,midY,endX,endY,width,color) {
+    brush.beginPath();
+    brush.lineCap = 'round';
+    brush.moveTo(x,y);
+    brush.quadraticCurveTo(midX,midY,endX,endY);
+    brush.strokeStyle = color;
+    brush.lineWidth = width;
+    brush.stroke();
+  }
+  function shell(x,y,w,h,r) {
+    capsule(x,y,w,h,r,shade(x,y,x + w * .26,y + h,
+      ['#b2d8e6','#fbffff','#d5e8ef','#8eaabf','#365167']));
+    capsule(x + 2,y + 2,w - 4,h - 7,r - 2,shade(x,y,x + w,y + h * .9,
+      ['#fcffff','#ebf8fa','#c5dae6','#809bad']));
+  }
+  function drawBuddy(timestamp) {
+    if (screen !== 'companion' || document.hidden) return;
+    var now = Date.now(), mood = moodAt(now);
+    var sleeping = mood === 'sleep', smiling = mood === 'hello' || mood === 'celebrate';
+    var alert = mood === 'knock' || mood === 'mail';
+    var t = timestamp / 1000;
+    var bob = Math.sin(t * (sleeping ? 1.15 : 2.05)) * 4 + (sleeping ? 10 : 0);
+    var idle = now - lastVisit > 2500;
+    gaze += ((idle ? Math.sin(t * 0.9) * .46 : lookX) - gaze) * .18;
+    tilt += ((idle ? .16 * Math.cos(t * .76) : lookY) - tilt) * .18;
+    var scale = portrait.width / 400;
+    brush.setTransform(scale,0,0,scale,200 * scale,0);
+    brush.clearRect(-200,0,400,350);
+    var halo = brush.createRadialGradient(0,165,25,0,165,170);
+    halo.addColorStop(0, sleeping ? '#192d3c' : '#144b55');
+    halo.addColorStop(.7, '#0b2430');
+    halo.addColorStop(1, 'rgba(8,17,25,0)');
+    brush.fillStyle = halo;
+    brush.fillRect(-200,0,400,350);
+    for (var i = 0; i < 38; i++) {
+      var angle = i * 2.4 + t * .015;
+      var radius = 135 + i % 6 * 9;
+      oval(Math.cos(angle)*radius,163 + Math.sin(angle)*radius*.76 + Math.sin(i*7+t)*3,
+        1.3,1.3,'rgba(118,235,222,' + (.32+.26*Math.sin(i+t)) + ')');
+    }
+    oval(0,315,81 - bob,10,'rgba(41,124,145,.13)');
+    oval(0,315,59 - bob,6,'rgba(110,228,228,.09)');
+    brush.save();
+    brush.translate(0, bob);
+    if (sleeping) brush.globalAlpha = .68;
+    var side;
+    for (side = -1; side <= 1; side += 2) {
+      brush.save();
+      brush.translate(side*66,230);
+      brush.rotate(side * (smiling && side > 0 ? -2.13 + Math.sin(t * 13)*.24 : -.36 + .08 * Math.sin(t*2)));
+      oval(0,8,17,28,'#334d60');
+      shell(-16,1,33,57,16);
+      brush.restore();
+    }
+    shell(-58,199,116,94,46);
+    capsule(-23,236,46,32,14,'#355060');
+    capsule(-21,238,42,27,12,'#102430');
+    for (var k=0;k<4;k++) {
+      var height = [7,17,12,7][k] + Math.sin(t*4 + k) * (mood === 'listen' ? 6 : 1);
+      capsule(-11+k*6,251-height/2,4,height,2,'#78f8e1');
+    }
+    brush.save();
+    brush.translate(gaze*6,136 + tilt*4 + (alert ? -5 : 0));
+    brush.rotate(gaze*.066 + (smiling ? -.10 : 0));
+    for (side = -1; side <= 1; side += 2) {
+      capsule(side*107-14,-19,30,58,14,'#375265');
+      capsule(side*107-12,-18,26,51,13,shade(0,-18,0,34,['#e2eef2','#7393a6','#274358']));
+      capsule(side*116-3,-5,6,26,3,'#6cf1d8');
+    }
+    shell(-108,-79,216,163,71);
+    curve(-69,-62,-33,-82,35,-73,2,'rgba(255,255,255,.86)');
+    brush.translate(gaze*6,tilt*7);
+    capsule(-94,-55,188,119,53,'#698fa4');
+    capsule(-94,-53,188,119,53,'#deeff6');
+    capsule(-94,-54,188,116,52,shade(0,-53,0,60,['#142638','#070e1c','#142c39']));
+    capsule(-90,-50,180,107,48,shade(-28,-53,3,33,['#355367','#112736','#07111c','#0c1a28']));
+    curve(-73,-31,-54,-50,-15,-46,2,'rgba(215,250,255,.25)');
+    brush.translate(gaze*10,tilt*8);
+    var blink = Math.min(1, Math.abs((t % 4.7) - 2.6) * 9);
+    var eyeColor = sleeping ? '#7caaca' : alert ? '#ffce80' : '#73ffdf';
+    brush.shadowColor = eyeColor;
+    brush.shadowBlur = 10 * scale;
+    for (side = -1; side <= 1; side += 2) {
+      var x = side*41;
+      if (smiling || sleeping) {
+        curve(x-13,1,x,smiling ? -20 : 13,x+13,1,6,eyeColor);
+      } else {
+        var eyeH = 5 + blink * (alert ? 37 : mood === 'focus' ? 19 : 29);
+        capsule(x-9,-eyeH/2-2,18,eyeH,Math.min(9,eyeH/2),eyeColor);
+        if (eyeH>20) oval(x-2,-eyeH/2+4,3.8,2.4,'#e1fff9');
+      }
+    }
+    if (alert) oval(0,23,5,7,eyeColor);
+    else if (mood === 'listen') oval(0,22,7,5 + Math.sin(t*10)*3,eyeColor);
+    else curve(-11,20,0,sleeping ? 21 : smiling ? 38 : 32,11,20,4,eyeColor);
+    brush.restore();
+    brush.restore();
+    if (mood === 'celebrate') {
+      for (var n=0;n<18;n++) {
+        brush.save();
+        brush.translate(Math.sin(19*n)*162, (n*87 + t*85) % 310);
+        brush.rotate(t*3 + n);
+        brush.fillStyle = ['#7dfbda','#ffbc6e','#ab9df3'][n%3];
+        brush.fillRect(-2,-4,4,8);
+        brush.restore();
+      }
+    }
+  }
+
+  function animate(timestamp) {
+    if (screen !== 'companion' || document.hidden) return;
+    var interval = moodAt(Date.now()) === 'sleep' ? 150 : 50;
+    if (!panel && timestamp-lastFrame >= interval) {
+      lastFrame = timestamp;
+      drawBuddy(timestamp);
+      companionMessage();
+    }
+    frame = window.requestAnimationFrame(animate);
+  }
+  var frame;
+  function refreshAnimation() {
+    if (frame) window.cancelAnimationFrame(frame);
+    if (screen === 'companion' && !document.hidden) frame = window.requestAnimationFrame(animate);
+  }
+  document.addEventListener('visibilitychange', refreshAnimation);
+  function resizeViews() {
+    resizeDial();
+    if (screen === 'companion') {
+      var box = byId('buddy');
+      var width = Math.min(box.clientWidth,box.clientHeight * 400/350);
+      if (width > 0) {
+        portrait.width = Math.round(width * Math.min(1.5,window.devicePixelRatio || 1));
+        portrait.height = Math.round(portrait.width * .875);
+        portrait.style.width = width + 'px';
+        portrait.style.height = width * .875 + 'px';
+      }
+      companionMessage();
+    }
+    if (screen === 'lab') renderLab();
+    refreshAnimation();
+  }
+
+
+  var channels = [
+    ['Vibration','m/s²','Tap the desk near the dock. This shows the largest change between consecutive acceleration readings.'],
+    ['Light','lx','Cover the ambient light sensor to see how quickly the reading falls.'],
+    ['Proximity','','Move your hand toward the earpiece to test near and far detection.'],
+    ['Magnetic field','µT','Rotate the phone slowly. The magnetic dock can affect the reading.'],
+    ['Rotation','°/s','Turn the phone to measure angular speed around each axis.'],
+    ['Acceleration','m/s²','Includes gravity. Tilt the phone to move gravity between axes.']
+  ];
+  var series = [], live = [], vectors = [], selected = 0, frozen = false;
+  var batteryTemp, sampleSeen = false;
+  function resetLab() {
+    series = []; live = []; vectors = [];
+    for (var i = 0; i < channels.length; i++) series.push([]);
+    frozen = false;
+    sampleSeen = false;
+    byId('freeze').textContent = 'Freeze';
+  }
+
+  function metricValue(index, value) {
+    if (value == null) return '—';
+    if (index === 2) return value ? 'Near' : 'Far';
+    return value.toFixed(index === 0 || index === 5 ? 2 : index === 1 ? 0 : 1) + ' ' + channels[index][1];
+  }
+
+  function receiveSensors(packet) {
+    var raw = packet.split(',').map(function (v) { return v === '' ? null : Number(v); });
+    if (screen === 'companion') {
+      near = raw[1] === 1;
+      if (raw[0] !== null && raw[0] < 4) {
+        if (!darkSince) darkSince = Date.now();
+      } else if (raw[0] === null || raw[0] > 8) darkSince = 0;
+      if (raw[11] > 1.8 && Date.now() - previousKnock > 2400) {
+        previousKnock = Date.now();
+        react('knock',1.8);
+      }
+    }
+    if (screen !== 'lab' || frozen) return;
+    sampleSeen = true;
+    live[0] = raw[11];
+    live[1] = raw[0];
+    live[2] = raw[1];
+    function vector(index, offset, scale) {
+      if (raw[offset] === null) return;
+      var x = raw[offset]*scale, y = raw[offset+1]*scale, z = raw[offset+2]*scale;
+      live[index] = Math.sqrt(x*x+y*y+z*z);
+      vectors[index] = 'X ' + x.toFixed(1) + '   ·   Y ' + y.toFixed(1) + '   ·   Z ' + z.toFixed(1);
+    }
+    vector(3,5,1);
+    vector(4,8,180/Math.PI);
+    vector(5,2,1);
+    series.forEach(function (values, index) {
+      if (live[index] == null) return;
+      values.push(live[index]);
+      if (values.length > 120) values.shift();
+    });
+    renderLab();
+  }
+
+  function renderLab() {
+    if (screen !== 'lab') return;
+    var nativeLab = phone && phone.selectScreen;
+    byId('freeze').disabled = byId('resetPlot').disabled = !nativeLab;
+    var status = !nativeLab ? 'Xperia app required' : frozen ? 'Frozen' : sampleSeen ? 'Live' : 'Waiting';
+    if (batteryTemp != null) status += ' · Battery ' + batteryTemp.toFixed(1) + '°C';
+    byId('labStatus').textContent = status;
+    channels.forEach(function (channel,index) {
+      byId('channel'+index).setAttribute('aria-pressed',String(index === selected));
+      byId('sample'+index).textContent = metricValue(index,live[index]);
+    });
+    var values = series[selected];
+    var high = values.length ? Math.max.apply(null,values) : 0;
+    var low = values.length ? Math.min.apply(null,values) : 0;
+    byId('metric').textContent = channels[selected][0];
+    byId('reading').textContent = metricValue(selected,live[selected]);
+    byId('axes').textContent = vectors[selected] || (values.length ?
+      (selected === 2 ? 'Near or far' : 'Low ' + metricValue(selected,low) + '   ·   Peak ' + metricValue(selected,high)) :
+      nativeLab ? 'Waiting for a reading' : 'Open the installed app for live readings.');
+    byId('detail').textContent = channels[selected][2];
+    var graph = byId('graph'), ctx = graph.getContext('2d');
+    var w = graph.clientWidth, h = graph.clientHeight;
+    if (!w || !h) return;
+    var ratio = Math.min(2,window.devicePixelRatio || 1);
+    if (graph.width !== w*ratio || graph.height !== h*ratio) {
+      graph.width = w*ratio;
+      graph.height = h*ratio;
+    }
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle = '#1c3542';
+    for (var grid=0; grid<9; grid++) {
+      ctx.fillRect(Math.floor((w-1)*grid/8),8,1,h-16);
+      if (grid % 2 === 0) ctx.fillRect(0,Math.floor(8+(h-16)*grid/8),w,1);
+    }
+    if (!values.length) return;
+    if (selected === 0 || selected === 2 || selected === 4) low = 0;
+    if (selected === 2) high = 1;
+    var range = Math.max(.1,high-low);
+    var top = low + range;
+    ctx.beginPath();
+    var x, y;
+    values.forEach(function (sample,index) {
+      x = w - 5 - (values.length - 1 - index)*(w - 10)/119;
+      y = 12+(top-sample)/range*(h - 24);
+      if (index === 0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#6eefd6';
+    ctx.stroke();
+    ctx.lineTo(x,h-8);
+    ctx.lineTo(w - 5 - (values.length-1)*(w-10)/119,h-8);
+    var gradient = ctx.createLinearGradient(0,0,0,h);
+    gradient.addColorStop(0,'rgba(91,246,217,.32)');
+    gradient.addColorStop(1,'rgba(91,246,217,.02)');
+    ctx.fillStyle = gradient;
+    ctx.fill();
+    ctx.fillStyle = '#9bfff1';
+    ctx.beginPath();
+    ctx.arc(x,y,4,0,2*Math.PI);
+    ctx.fill();
+  }
+  channels.forEach(function (channel,index) {
+    var button = document.createElement('button');
+    button.id = 'channel'+index;
+    button.textContent = channel[0];
+    var value = document.createElement('span');
+    value.id = 'sample'+index;
+    button.appendChild(value);
+    button.onclick = function () { selected = index; renderLab(); };
+    byId('channels').appendChild(button);
+  });
+  byId('freeze').onclick = function () {
+    frozen = !frozen;
+    this.textContent = frozen ? 'Live' : 'Freeze';
+    renderLab();
+  };
+  byId('resetPlot').onclick = function () { resetLab(); renderLab(); };
+
+
+  var exchange = window.Exchange, shared = '', revision = -1;
+  function reportClip(message) { byId('clipReport').textContent = message; }
+
+  function showSession(open) {
+    clipActive = open;
+    byId('clipIntro').hidden = open;
+    byId('clipTitle').hidden = byId('linkUp').hidden = !open;
+    if (!open) {
+      shared = '';
+      revision = -1;
+      byId('url').textContent = byId('passcode').textContent = byId('incoming').textContent = '';
+      byId('clipboardTab').className = '';
+    }
+  }
+
+  function refreshClip() {
+    if (!exchange || !clipActive) return;
+    var status = exchange.status();
+    if (!status) {
+      showSession(false);
+      reportClip('Session ended. Start a new one to reconnect.');
+      return;
+    }
+    var parts = status.split('|'), seconds = Number(parts[2]);
+    byId('url').textContent = parts[0];
+    byId('passcode').textContent = parts[1];
+    byId('expires').textContent = Math.floor(seconds/60) + ':' + two(seconds%60) + ' left';
+    if (Number(parts[3]) === revision) return;
+    var content = exchange.read();
+    var line = content.indexOf('\n');
+    if (line < 0) return;
+    if (revision !== -1) {
+      reportClip('Shared text updated.');
+      if (screen !== 'clipboard') {
+        byId('clipboardTab').className = 'unread';
+        react('mail',3);
+      }
+    }
+    revision = Number(content.slice(0,line));
+    shared = content.slice(line+1);
+    byId('incoming').textContent = shared || 'Nothing shared yet.';
+    byId('incoming').scrollTop = 0;
+    byId('clearClip').disabled = byId('copyClip').disabled = byId('noteClip').disabled = !shared;
+  }
+
+  function sendClip(value) {
+    var status = exchange.send(revision,value);
+    refreshClip();
+    if (status === 200) reportClip(value ? 'Shared with connected browsers.' : 'Shared text cleared.');
+    else if (status === 409) reportClip('Text changed. Review it before sharing again.');
+    else if (status === 413) reportClip('Shorten the text to 64 KiB or less.');
+  }
+  if (exchange) {
+    byId('share').onclick = function () {
+      var error = exchange.start();
+      if (error) return reportClip(error);
+      reportClip('Keep this code private. Sharing uses local HTTP.');
+      showSession(true);
+      refreshClip();
+    };
+    byId('disconnect').onclick = function () {
+      exchange.stop();
+      showSession(false);
+      reportClip('Session closed.');
+    };
+    byId('pushClip').onclick = function () {
+      var value = exchange.paste();
+      if (!value) return reportClip('Copy some text first. The limit is 64 KiB.');
+      sendClip(value);
+    };
+    byId('clearClip').onclick = function () { sendClip(''); };
+    byId('copyClip').onclick = function () {
+      exchange.copy(shared);
+      reportClip('Copied to the Xperia.');
+    };
+    byId('noteClip').onclick = function () {
+      if (shared.length > 500) return reportClip('Notes are limited to 500 characters. Use Copy for the full text.');
+      if (remember(shared)) reportClip(byId('storage').hidden ? 'Saved in your notebook.' : 'Saved for this session only.');
+    };
+    setInterval(refreshClip,1000);
+  } else {
+    byId('share').hidden = byId('clipSafety').hidden = true;
+    byId('clipHow').textContent = 'Open Clipboard in the installed Xperia app. Start a session there, then visit the address it shows in this browser.';
+  }
+
+  views.forEach(function (name) {
+    byId(name+'Tab').onclick = function () { switchTo(name); };
+  });
+  switchTo(state.endsAt || state.paused ? 'desk' : 'companion');
+
+  window.onresize = resizeViews;
+  input.onfocus = function () { document.body.className = 'typing'; };
+  input.onblur = function () {
+    // Let a mouse click on Run or Save note finish before the controls move.
+    setTimeout(function () {
+      if (document.activeElement !== input) {
+        document.body.className = '';
+        resizeViews();
+      }
+    }, 250);
+  };
+  byId('result').textContent = hint();
+  tick();
+  updateDesk();
+  setInterval(tick, 1000);
+}());
+</script>
+</body>
+</html>

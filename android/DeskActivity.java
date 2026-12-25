@@ -1,0 +1,215 @@
+package local.jarvis.desk;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.hardware.SensorManager;
+import android.os.BatteryManager;
+import android.os.Bundle;
+import android.os.Vibrator;
+import android.speech.RecognizerIntent;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+
+public final class DeskActivity extends Activity {
+    private static final String DASHBOARD = "file:///android_asset/Aatmn.html";
+    private static final int SPEAK = 1;
+    private static final String GESTURES = "gestures";
+    private SharedPreferences settings;
+    private WebView page;
+    private DeskSensors sensors;
+    private WirelessClipboard exchange;
+    private String screen = "desk";
+    private boolean ready, resumed;
+    private String pendingVoice;
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        settings = getSharedPreferences(PowerReceiver.SETTINGS, MODE_PRIVATE);
+        sensors = new DeskSensors(this, (SensorManager) getSystemService(SENSOR_SERVICE));
+        exchange = new WirelessClipboard(getApplicationContext());
+        page = new WebView(this);
+        page.setBackgroundColor(0xff081119);
+        setContentView(page);
+
+        // Only the bundled page can call the Android bridge.
+        WebSettings web = page.getSettings();
+        web.setBlockNetworkLoads(true);
+        web.setAllowContentAccess(false);
+        web.setAllowFileAccess(false);
+        web.setAllowFileAccessFromFileURLs(false);
+        web.setAllowUniversalAccessFromFileURLs(false);
+        web.setJavaScriptEnabled(true);
+        page.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return true;
+            }
+            @Override public void onPageFinished(WebView view, String url) {
+                if (!DASHBOARD.equals(url)) return;
+                ready = true;
+                deliverSpeech();
+                reportBattery(registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
+            }
+        });
+        page.addJavascriptInterface(new DeskControls(), "Xperia");
+        page.addJavascriptInterface(exchange, "Exchange");
+        page.loadUrl(DASHBOARD);
+    }
+
+    void emit(String event, String value) {
+        if (!ready) return;
+        String data = JSONObject.quote(value).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
+        page.evaluateJavascript("window.deskEvent('" + event + "'," + data + ")", null);
+    }
+
+    private final BroadcastReceiver battery = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent event) {
+            reportBattery(event);
+        }
+    };
+
+    private void reportBattery(Intent event) {
+        if (event == null) return;
+        boolean plugged = event.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
+        page.setKeepScreenOn(plugged);
+        int level = event.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+        int scale = event.getIntExtra(BatteryManager.EXTRA_SCALE, 0);
+        int status = event.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+        String label = !plugged ? "Battery" :
+                status == BatteryManager.BATTERY_STATUS_CHARGING ? "Charging" :
+                status == BatteryManager.BATTERY_STATUS_FULL ? "Full" : "Plugged in";
+        if (event.hasExtra(BatteryManager.EXTRA_TEMPERATURE)) {
+            emit("temperature", Float.toString(event.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f));
+        }
+        if (level >= 0 && scale > 0) emit("power", label + "|" + Math.round(100f * level / scale));
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        resumed = true;
+        exchange.setForeground(true);
+        page.onResume();
+        registerReceiver(battery, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        updateSensor();
+    }
+
+    @Override protected void onPause() {
+        resumed = false;
+        exchange.setForeground(false);
+        updateSensor();
+        unregisterReceiver(battery);
+        page.onPause();
+        super.onPause();
+    }
+
+    @Override protected void onDestroy() {
+        ready = false;
+        page.removeJavascriptInterface("Xperia");
+        page.removeJavascriptInterface("Exchange");
+        page.destroy();
+        super.onDestroy();
+    }
+
+    @Override public void onBackPressed() {
+        if (!ready) {
+            super.onBackPressed();
+            return;
+        }
+        page.evaluateJavascript("window.closeDeskPanel()", new ValueCallback<String>() {
+            public void onReceiveValue(String result) {
+                if (!"true".equals(result)) moveTaskToBack(true);
+            }
+        });
+    }
+
+    private void updateSensor() {
+        sensors.select(resumed ? screen : "", settings.getBoolean(GESTURES, false));
+    }
+
+    private Intent speechRequest() {
+        return new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_PROMPT, "Say a command or a note")
+                .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != SPEAK) return;
+        ArrayList<String> matches = result == RESULT_OK && data != null
+                ? data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null;
+        pendingVoice = matches == null || matches.isEmpty() ? "" : matches.get(0);
+        deliverSpeech();
+    }
+
+    private void deliverSpeech() {
+        if (ready && pendingVoice != null) {
+            emit("speech", pendingVoice);
+            pendingVoice = null;
+        }
+    }
+
+    public final class DeskControls {
+        @JavascriptInterface public String readState() {
+            return settings.getString("state", "");
+        }
+        @JavascriptInterface public boolean saveState(String json) {
+            return settings.edit().putString("state", json).commit();
+        }
+        @JavascriptInterface public boolean openOnPower() {
+            return settings.getBoolean(PowerReceiver.AUTO_OPEN, false);
+        }
+        @JavascriptInterface public void setOpenOnPower(boolean enable) {
+            settings.edit().putBoolean(PowerReceiver.AUTO_OPEN, enable).apply();
+        }
+        @JavascriptInterface public boolean hasProximity() {
+            return sensors.hasProximity();
+        }
+        @JavascriptInterface public void selectScreen(final String name) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    screen = name;
+                    updateSensor();
+                }
+            });
+        }
+        @JavascriptInterface public boolean gestures() {
+            return settings.getBoolean(GESTURES, false);
+        }
+        @JavascriptInterface public void setGestures(boolean enable) {
+            settings.edit().putBoolean(GESTURES, enable).apply();
+            runOnUiThread(new Runnable() {
+                public void run() { updateSensor(); }
+            });
+        }
+        @JavascriptInterface public void pulse() {
+            Vibrator motor = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+            if (motor != null && motor.hasVibrator()) motor.vibrate(300);
+        }
+        @JavascriptInterface public boolean hasVoice() {
+            return speechRequest().resolveActivity(getPackageManager()) != null;
+        }
+        @JavascriptInterface public void listen() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        startActivityForResult(speechRequest(), SPEAK);
+                    } catch (ActivityNotFoundException | SecurityException error) {
+                        emit("speech", "");
+                    }
+                }
+            });
+        }
+    }
+}

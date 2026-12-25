@@ -1,0 +1,36 @@
+name: Publish signed Android update
+on:
+  push:
+    branches: [main]
+    paths: [release/Aatmn.apk]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the phone's signing identity and assets
+        run: |
+          if [[ ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]]; then
+            sdkmanager 'build-tools;35.0.0'
+          fi
+          bash android/check-apk.sh
+      - name: Attach the signed APK to this build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="build-${GITHUB_SHA:0:12}"
+          if ! gh release view "$tag" > /dev/null 2>&1; then
+            gh release create "$tag" release/Aatmn.apk --target "$GITHUB_SHA" \
+              --title "Aatmn · ${GITHUB_SHA:0:7}" \
+              --notes "Install Aatmn.apk as an update to keep your existing notes and timers."
+          else
+            gh release upload "$tag" release/Aatmn.apk --clobber
+          fi
