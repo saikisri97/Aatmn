@@ -11,6 +11,8 @@ Aatmn is a dock app for the Sony Xperia Z Ultra C6802 running Android 5.1.1. It 
 
 ## Today and synced calendars
 
+The main noticeboard uses large digital Germany and India times with aligned baselines. Light mode and Dark mode can be switched at the top or through hand controls under Settings → Appearance. Automatic uses light colours from 07:00 to 21:00 Germany time. The appearance choice is saved on the phone.
+
 Version 2.9 adds a scoped public CA certificate to weather HTTPS requests for Android 5.1 and displays per-location errors. Refresh weather works from the noticeboard or hand controls. Weather failures and missing phone location have separate messages.
 
 The GitHub repository contains app code and signed releases. A private calendar feed URL must never be committed there. A future feed connection can store its URL in the phone's private app preferences with backup disabled. That feed connection has not been implemented yet. This version still reads Android's synced calendars.

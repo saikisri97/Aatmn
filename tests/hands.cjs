@@ -72,6 +72,13 @@ await boot();await p.waitForTimeout(300);
 assert.equal(await p.getAttribute('main','data-mode'),'today');
 assert.match(await p.textContent('#germanyClock'),/^\d\d:\d\d$/);
 assert.match(await p.textContent('#indiaClock'),/^\d\d:\d\d$/);
+await p.click('#themeToggle');
+assert(await p.evaluate(()=>document.body.classList.contains('light')));
+assert(!await p.isVisible('#handsMenu'));
+await p.reload();
+assert(await p.evaluate(()=>document.body.classList.contains('light')));
+await p.click('#themeToggle');
+assert(!await p.evaluate(()=>document.body.classList.contains('light')));
 await p.evaluate(()=>deskEvent('weather',JSON.stringify({checked:Date.now(),places:[
   {name:'Uppal',temperature:28,code:0,local:false},
   {name:'Nallagandla',temperature:27,code:2,local:false},

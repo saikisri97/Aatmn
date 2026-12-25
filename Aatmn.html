@@ -303,12 +303,11 @@ main[data-mode="today"] { padding:2vh 3%; min-height:0; }
 .boardTop { height:7vh; color:#b5bbca; font-size:11px; letter-spacing:2px; }
 .boardTop b { color:#b0a3c6; }
 .boardTop button { font-size:12px; letter-spacing:0; }
-.boardBody { display:flex; flex:1; min-height:0; padding:2vh 0; }
-.boardBody .noticeClocks { width:30%; flex:none; align-items:flex-start; margin:0; padding:2vh 0; }
+.boardBody { display:flex; flex:1; min-height:0; padding:6vh 0 2vh; }
+.boardBody .noticeClocks { width:34%; flex:none; align-items:flex-start; margin:0; padding:0; }
 .boardBody .noticeClocks>div { border:0; background:none; padding:6px; }
-.boardBody .noticeClocks canvas { width:25vw; height:25vw; max-width:100%; max-height:31vh; }
-.boardAgenda { flex:1; min-width:0; padding:0 2%; margin:0 2%; border-left:1px solid #343443; border-right:1px solid #343443; overflow:auto; }
-.boardBody #weatherStrip,.boardBody #germanWeather { font-size:12px; line-height:1.4; margin:6px 0 0; color:#b6bdd2; }
+.boardAgenda { flex:1; min-width:0; padding:0 2%; margin:0; border-left:1px solid #343443; border-right:1px solid #343443; overflow:auto; }
+.boardBody #weatherStrip,.boardBody #germanWeather { font-size:14px; line-height:1.6; margin:3vh 0 0; color:#b6bdd2; }
 .boardBody #weatherStrip>div { padding:1px 0; border:0; }
 #locateWeather { font-size:11px; color:#aab1bf; min-height:30px; }
 .boardBottom a { color:#8f95a4; font-size:11px; text-decoration:none; }
@@ -338,13 +337,11 @@ main[data-mode="today"] { padding:2vh 3%; min-height:0; }
 .noticeClocks>div { flex:1; min-width:0; border-top:2px solid; padding:9px 14px 12px; }
 .noticeClocks small,.noticeClocks em { display:block; font-size:11px; font-style:normal; letter-spacing:2px; }
 .noticeClocks small span { opacity:.62; }
-.boardBody .noticeClocks small { font-size:10px; letter-spacing:.8px; white-space:nowrap; }
-.noticeClocks strong { display:block; font-size:22px; line-height:1.2; white-space:nowrap; font-variant-numeric:tabular-nums; }
-.noticeClocks canvas { display:block; width:43vh; max-width:100%; height:43vh; max-height:330px; object-fit:contain; margin:5px auto; }
+.boardBody .noticeClocks small { font-size:14px; letter-spacing:2px; white-space:nowrap; margin:0 0 3vh; }
+.noticeClocks strong { display:block; font-size:11.2vw; line-height:1.05; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .germanClock { color:#d5dce7; border-color:#92a4bc; background:#141c29; }
-.germanClock strong { font-family:Roboto,Arial,sans-serif; font-weight:400; letter-spacing:1px; }
+.germanClock strong,.indianClock strong { font-family:"Helvetica Neue",Roboto,Arial,sans-serif; font-weight:500; letter-spacing:-.4vw; }
 .indianClock { color:#e9dfd0; border-color:#cfaa79; background:#211d20; }
-.indianClock strong { font-family:Georgia,serif; font-weight:400; letter-spacing:1px; }
 .noticeClocks em { opacity:.55; margin-top:3px; }
 #weatherStrip { color:#b6bdd2; font-size:14px; margin-bottom:12px; }
 body.bedtime main { opacity:.08; }
@@ -458,6 +455,27 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   #modeHelp b { display:block; }
 }
 @media(prefers-reduced-motion:reduce) { .modeTile { transition:none; } }
+#appearanceLabel { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+.boardTop>div { display:flex; align-items:center; gap:12px; }
+body.light { background:#f3f1ec; color:#242635; }
+body.light .germanClock { color:#293750; }
+body.light .indianClock { color:#5f493e; }
+body.light .boardTop,body.light .boardTop button,body.light .boardBottom a { color:#626575; }
+body.light .boardTop button:hover,body.light .boardTop button:focus { background:#e4e0ea; color:#282736; }
+body.light .boardAgenda { border-color:#d6d3db; }
+body.light .boardAgenda h2,body.light .boardAgenda .todayCard strong { color:#282736; }
+body.light .boardAgenda #todayDate,body.light .boardAgenda #todayStatus,
+body.light .boardBody #weatherStrip,body.light .boardBody #germanWeather { color:#575a68; }
+body.light .boardAgenda .todayCard { border-color:#d6d3db; }
+body.light .boardAgenda .todayCard span { color:#665b7e; }
+body.light.bedtime { background:#000; }
+body.light.bedtime main { opacity:.08; background:#f3f1ec; }
+@media(max-width:599px) {
+  .boardBody .noticeClocks { padding:2vh 0; }
+  .noticeClocks strong { font-size:22vw; }
+  .boardBody .noticeClocks small { margin-bottom:1vh; }
+  .boardAgenda { flex:none; }
+}
 </style>
 </head>
 <body>
@@ -500,10 +518,10 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   </div>
 </section>
 <section id="todayView" hidden>
-  <div class="boardTop"><span>AATMN</span><button id="boardSettings" class="bare">Settings</button></div>
+  <div class="boardTop"><span>AATMN</span><div><button id="themeToggle" class="bare">Light mode</button><button id="boardSettings" class="bare">Settings</button></div></div>
   <div class="boardBody">
   <div class="noticeClocks">
-    <div class="germanClock"><small>GERMANY</small><canvas id="germanyDial" role="img" aria-label="Germany analog clock"></canvas><strong id="germanyClock">--:--</strong><p id="germanWeather">Weather loading…</p><button id="locateWeather" class="bare">Use phone location</button></div>
+    <div class="germanClock"><small>GERMANY</small><strong id="germanyClock">--:--</strong><p id="germanWeather">Weather loading…</p><button id="locateWeather" class="bare">Use phone location</button></div>
   </div>
   <div class="boardAgenda">
   <div class="sectionTitle"><h2>Schedule</h2><span id="todayDate"></span></div>
@@ -515,7 +533,7 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   </div>
   </div>
   <div class="noticeClocks boardIndia">
-    <div class="indianClock"><small>INDIA</small><canvas id="indiaDial" role="img" aria-label="India analog clock"></canvas><strong id="indiaClock">--:--</strong><div id="weatherStrip">Weather loading…</div></div>
+    <div class="indianClock"><small>INDIA</small><strong id="indiaClock">--:--</strong><div id="weatherStrip">Weather loading…</div></div>
   </div>
   </div>
   <div class="boardBottom"><a href="#" id="weatherCredit">Weather by Open-Meteo</a><button id="retryWeather" class="bare">Refresh weather</button><span id="weatherChecked">Waiting for weather</span></div>
@@ -644,6 +662,9 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
       <button id="more" hidden>Show more</button>
     </div>
     <div id="settingsPanel" hidden>
+      <label id="appearanceLabel">Appearance
+        <select id="displayTheme"><option value="dark">Dark</option><option value="light">Light</option><option value="auto">Automatic</option></select>
+      </label>
       <div id="connections">
         <h3>Calendar</h3>
         <p id="calendarConnection">Waiting for calendar</p>
@@ -717,6 +738,31 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   state.paused = state.paused || 0;
   state.total = state.total || Math.max(1500000, state.endsAt - Date.now());
   state.kind = state.kind || 'Focus';
+  byId('displayTheme').value=/^(dark|light|auto)$/.test(state.displayTheme)?state.displayTheme:'dark';
+  function applyTheme() {
+    var selected=byId('displayTheme').value, light=selected==='light';
+    if(selected==='auto') {
+      try {
+        var hour=Number(new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hour12:false,timeZone:'Europe/Berlin'}).format(new Date()));
+        light=hour>=7 && hour<21;
+      } catch(error) {}
+    }
+    document.body.classList.toggle('light',light);
+    byId('themeToggle').textContent=light?'Dark mode':'Light mode';
+    byId('themeToggle').setAttribute('aria-label',light?'Switch to dark mode':'Switch to light mode');
+  }
+  function setTheme(value) {
+    byId('displayTheme').value=value;
+    state.displayTheme=value;
+    persist();
+    applyTheme();
+  }
+  byId('displayTheme').onchange=function(){setTheme(this.value);};
+  byId('themeToggle').onclick=function(event){
+    event.stopPropagation();
+    setTheme(document.body.classList.contains('light')?'dark':'light');
+  };
+  applyTheme();
   state.length = state.length || 25;
   byId('duration').value = String(state.length);
 
@@ -989,53 +1035,8 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     say(state.paused ? 'Timer paused.' : 'Timer resumed.');
   }
 
-  function drawAnalog(id,zone,indian) {
-    var dial=byId(id), size=Math.min(dial.clientWidth,dial.clientHeight);
-    if (!size) return;
-    var ratio=Math.min(2,window.devicePixelRatio||1);
-    if (dial.width!==Math.round(size*ratio)) dial.width=Math.round(size*ratio);
-    if (dial.height!==Math.round(size*ratio)) dial.height=Math.round(size*ratio);
-    var c=dial.getContext('2d'), now=new Date();
-    var parts=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',
-      minute:'2-digit',second:'2-digit',hour12:false}).format(now).split(':').map(Number);
-    var h=parts[0],m=parts[1],s=parts[2];
-    c.setTransform(dial.width/240,0,0,dial.height/240,0,0);
-    c.clearRect(0,0,240,240);
-    c.translate(120,120);
-    c.fillStyle=indian?'#efe4ce':'#e9edf0';
-    c.beginPath();c.arc(0,0,111,0,Math.PI*2);c.fill();
-    c.strokeStyle=indian?'#af8350':'#6f7a88';c.lineWidth=indian?4:2;c.stroke();
-    if (indian) {
-      c.strokeStyle='#c19c66';c.lineWidth=1;
-      c.beginPath();c.arc(0,0,104,0,Math.PI*2);c.stroke();
-    }
-    for (var i=0;i<60;i++) {
-      c.save();c.rotate(i*Math.PI/30);
-      c.strokeStyle=indian?'#83633f':'#283646';
-      c.lineWidth=i%5?1:2.4;
-      c.beginPath();c.moveTo(0,-99);c.lineTo(0,i%5?-96:-90);c.stroke();
-      c.restore();
-    }
-    c.fillStyle=indian?'#674b31':'#233141';
-    c.font=indian?'17px Georgia,serif':'15px Arial,sans-serif';
-    c.textAlign='center';c.textBaseline='middle';
-    for(var n=1;n<=12;n++){
-      var a=n*Math.PI/6;
-      c.fillText(String(n),Math.sin(a)*78,-Math.cos(a)*78);
-    }
-    function hand(angle,length,width,color) {
-      c.save();c.rotate(angle*Math.PI/180);c.strokeStyle=color;
-      c.lineWidth=width;c.lineCap='round';c.beginPath();
-      c.moveTo(0,9);c.lineTo(0,-length);c.stroke();c.restore();
-    }
-    hand((h%12)*30+m/2,49,5,indian?'#694a31':'#233141');
-    hand(m*6+s/10,72,3,indian?'#694a31':'#233141');
-    hand(s*6,85,1.3,indian?'#a16a45':'#687ba0');
-    c.fillStyle=indian?'#a16a45':'#687ba0';c.beginPath();c.arc(0,0,4,0,Math.PI*2);c.fill();
-    dial.setAttribute('aria-label',(indian?'India':'Germany')+' '+h+':'+two(m)+':'+two(s));
-  }
-
   function tick() {
+    applyTheme();
     try {
       var berlin=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',
         hour12:false,timeZone:'Europe/Berlin'}).format(new Date()).split(':');
@@ -1048,8 +1049,6 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     } catch(error) {}
     if (mode==='today') {
       try {
-        drawAnalog('germanyDial','Europe/Berlin',false);
-        drawAnalog('indiaDial','Asia/Kolkata',true);
         byId('germanyClock').textContent=new Intl.DateTimeFormat('en-GB',
           {hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Europe/Berlin'}).format(new Date());
         byId('indiaClock').textContent=new Intl.DateTimeFormat('en-GB',
@@ -2972,6 +2971,13 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   function dockSettings() {
     var items=[];
     if (cameraOn()) items.push(['Palm range',rangeMenu]);
+    items.push(['Appearance',function () {
+      menu('Appearance',[
+        ['Dark',function(){setTheme('dark');}],
+        ['Light',function(){setTheme('light');}],
+        ['Automatic',function(){setTheme('auto');}]
+      ],'Automatic uses light colours from 07:00 to 21:00 Germany time.',dockSettings);
+    }]);
     if (phone.checkUpdates) items.push(['Check now',function () { dockSettings(); phone.checkUpdates(); }]);
     items.push([byId('auto').checked?'Disable auto-open':'Enable auto-open',function () {
       byId('auto').click(); dockSettings();
@@ -3157,12 +3163,12 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   switchTo('today');
 
   window.onresize = resizeViews;
-  input.onfocus = function () { document.body.className = 'typing'; };
+  input.onfocus = function () { document.body.classList.add('typing'); };
   input.onblur = function () {
     // Let a mouse click on Run or Save note finish before the controls move.
     setTimeout(function () {
       if (document.activeElement !== input) {
-        document.body.className = '';
+        document.body.classList.remove('typing');
         resizeViews();
       }
     }, 250);
