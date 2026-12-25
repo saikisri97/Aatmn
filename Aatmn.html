@@ -107,9 +107,9 @@ h2 { font-size:22px; font-weight:500; margin:0; flex:1; }
 .entry { padding:12px 0; border-top:1px solid #314858; }
 .entry p { margin:0 0 10px; font-size:18px; }
 .entry button { font-size:14px; }
-#device label { display:flex; min-height:46px; cursor:pointer; align-items:center; }
+#device label,#handSetup label { display:flex; min-height:46px; cursor:pointer; align-items:center; }
 input[type=checkbox] { width:22px; height:22px; margin-right:12px; accent-color:#67e7d0; }
-#device p,#help { font-size:14px; }
+#device p,#handSetup p,#help { font-size:14px; }
 #trend { color:#6ee6d3; }
 #help { padding-top:12px; border-top:1px solid #314858; }
 @media(min-height:585px) { #step { font-size:39px; } }
@@ -284,7 +284,13 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
   .typing #companion { display:none; }
 }
 
-/* Dock mode uses the proximity sensor at the earpiece. */
+/* Dock hand controls */
+#gesture { margin-left:auto; padding:0 12px; color:#85f3df; background:#1b3444; }
+#handSetup { border-bottom:1px solid #314858; margin-bottom:14px; }
+#sensorStatus { margin:7px 0; font-size:15px; color:#79e6d3; }
+#cameraLamp { position:fixed; z-index:8; top:0; right:0; width:24px; height:14px;
+  background:#99f5c2; color:#053e31; border-radius:0 0 7px 7px; pointer-events:none; }
+#cameraLamp svg { display:block; margin:1px auto; }
 main.hands #form, main:not(.hands) #waveBar, main[data-view="lab"] #waveBar,
 main[data-view="clipboard"] #waveBar { display:none; }
 #waveBar { display:flex; align-items:center; min-height:54px; flex:none; background:#0e202d;
@@ -296,7 +302,6 @@ main[data-view="clipboard"] #waveBar { display:none; }
 #waveBar #proxReading.far { color:#7de3d5; background:#14383b; }
 #waveBar #proxReading.near { color:#052520; background:#7cebd5; font-weight:600; }
 #waveBar #proxReading.issue { color:#ffd596; background:#483225; }
-#sensorStatus { color:#79e6d3; font-size:15px; }
 #waveBar:hover { border-color:#64cfbf; }
 #handsMenu { position:fixed; z-index:5; left:0; right:0; top:0; bottom:0; display:flex;
   align-items:center; justify-content:center; background:rgba(3,10,19,.91); padding:10px 18px; }
@@ -395,6 +400,9 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
 </style>
 </head>
 <body>
+<span id="cameraLamp" hidden role="img" aria-label="Front camera active">
+  <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><rect x="1" y="2" width="9" height="8" rx="2"/><path d="M11 5l4-3v8l-4-3Z"/></svg>
+</span>
 <main>
 <header>
   <button class="brand" id="modes" aria-label="Switch mode" title="Switch mode"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>AATMN</button>
@@ -501,7 +509,7 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     <path d="M8 16V9a1.6 1.6 0 0 1 3.2 0v5-8a1.6 1.6 0 0 1 3.2 0v8-7a1.6 1.6 0 0 1 3.2 0v8-5a1.6 1.6 0 0 1 3.2 0v8c0 8-9 10-13 4l-4-6c-1.6-2.3.8-4 2.4-2.3L8 16Z"/>
     <path d="M3 9Q3 5 6 3M22 4Q25 6 25 10"/>
   </svg>
-  <strong>Wave for controls</strong><span id="proxReading">Checking…</span><span id="waveStatus">Near the earpiece</span>
+  <strong id="waveLabel">Wave for controls</strong><span id="proxReading">Checking…</span><span id="waveStatus">Near the earpiece</span>
 </button>
 <form id="form">
   <span class="prompt" aria-hidden="true">›</span>
@@ -553,6 +561,18 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
       <button id="more" hidden>Show more</button>
     </div>
     <div id="settingsPanel" hidden>
+      <div id="handSetup" hidden>
+        <label>Hand controls
+          <select id="gesture">
+            <option value="off">Off</option>
+            <option id="proxOption" value="proximity">Proximity sensor</option>
+            <option id="cameraOption" value="camera" disabled>Front camera</option>
+          </select>
+        </label>
+        <div id="sensorStatus" role="status"></div>
+        <p id="sensorHint"></p>
+        <p id="cameraPrivacy" hidden>Front camera uses live video while Aatmn is open. Frames stay on this phone and are never saved. A green icon shows when the camera is in use.</p>
+      </div>
       <div id="updateBox" hidden>
         <strong id="buildLabel">Automatic updates</strong>
         <div id="checkInfo">Auto-checks every 5 min on Wi-Fi</div>
@@ -564,9 +584,6 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
         <div id="trend"></div>
         <label><input id="auto" type="checkbox">Open when connected to power</label>
         <p>Also opens after a restart on power. The display stays awake while Aatmn is visible and plugged in.</p>
-        <label><input id="gesture" type="checkbox">Hand controls</label>
-        <div id="sensorStatus" role="status"></div>
-        <p id="sensorHint">With SONY upright, cover the small sensor just left of the front camera. On Home, look for Far → Near → Far. Wave for controls or hold 1 second for modes. Release to act.</p>
       </div>
       <p id="help">Try “Focus for 40 minutes”, “Next check the figures”, “Remember to send the draft”, “Where was I?” or “Find draft”.</p>
       <p id="voiceHelp"></p>
@@ -616,6 +633,7 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   }
 
   function hint() {
+    if (cameraOn()) return 'Palm close to lens · Hold 2.5 s for Back';
     if (phone && byId('gesture').disabled) return 'Android reports no proximity sensor.';
     if (phone && !handsOn()) return 'Hand controls off · Enable in Desk settings';
     if (handsOn()) return 'Near the earpiece · Hold 2.5 s for Back';
@@ -1102,6 +1120,7 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
       return;
     }
     if (type === 'sensors') return receiveSensors(value);
+    if (type === 'camera') return cameraSample(value);
     if (type === 'temperature') { batteryTemp = Number(value); return; }
     if (type === 'power') {
       var parts = value.split('|');
@@ -1118,12 +1137,12 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
       }
     } else if (type === 'speech') {
       finishVoice(value);
-    } else if (type === 'sensorError') {
+    } else if (type === 'sensorError' && !cameraOn()) {
       if (handsOn()) {
         resetHand();
-        renderProximity('Unavailable','issue');
+        renderReading('Unavailable','issue');
       }
-    } else if (type === 'cover' && screen !== 'lab') {
+    } else if (type === 'cover' && screen !== 'lab' && !cameraOn()) {
       nativeRelease(Number(value));
     }
   };
@@ -1139,13 +1158,19 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
       byId('install').onclick = function () { phone.installUpdate(); };
     }
     byId('device').hidden = false;
+    byId('handSetup').hidden = false;
     byId('auto').checked = phone.openOnPower();
     byId('auto').onchange = function () { phone.setOpenOnPower(this.checked); };
-    byId('gesture').disabled = !phone.hasProximity();
-    if (byId('gesture').disabled) byId('sensorHint').textContent = 'No proximity sensor detected.';
-    byId('gesture').checked = phone.gestures();
+    var supportsCamera = !!(phone.cameraGestures && phone.setHandInput);
+    byId('cameraOption').disabled = !supportsCamera;
+    byId('cameraPrivacy').hidden = !supportsCamera;
+    byId('proxOption').disabled = !phone.hasProximity();
+    byId('gesture').disabled = !phone.hasProximity() && !supportsCamera;
+    byId('gesture').value = supportsCamera && phone.cameraGestures() ? 'camera' :
+      phone.hasProximity() && phone.gestures() ? 'proximity' : 'off';
     byId('gesture').onchange = function () {
-      phone.setGestures(this.checked);
+      if (supportsCamera) phone.setHandInput(this.value);
+      else phone.setGestures(this.value==='proximity');
       refreshHands();
       selectSensors();
       resizeViews();
@@ -1973,7 +1998,7 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     flight = {time:0,last:0,roll:-2,tricks:0,path:[],background:document.createElement('canvas')};
     byId('flight').hidden=false;
     byId('flight').style.opacity='0';
-    byId('pilotTip').textContent = phone && phone.hasProximity() ?
+    byId('pilotTip').textContent = cameraOn() ? 'Pass your palm close to the camera to roll' : phone && phone.hasProximity() ?
         'Click or wave near the earpiece to roll' : 'Click to barrel roll';
     sky.focus();
     resizeFlight();
@@ -2069,13 +2094,13 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
 
   function receiveSensors(packet) {
     var raw = packet.split(',').map(function (v) { return v === '' ? null : Number(v); });
-    if (phone && (raw[1]===0 || raw[1]===1)) {
+    if (handsOn() && !cameraOn() && (raw[1]===0 || raw[1]===1)) {
       var covered=raw[1]===1;
-      renderProximity(covered?'Near':'Far',covered?'near':'far');
-      if (handsOn()) watchHand(covered);
+      renderReading(covered?'Near':'Far',covered?'near':'far');
+      watchHand(covered);
     }
     if (screen === 'companion') {
-      if (flight) {
+      if (flight && !cameraOn()) {
         if (!near && raw[1] === 1) {
           barrelRoll();
           flight.covered=true;
@@ -2083,7 +2108,7 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
         near = raw[1] === 1;
         return;
       }
-      near = raw[1] === 1;
+      if (!cameraOn()) near = raw[1] === 1;
       if (raw[0] !== null && raw[0] < 4) {
         if (!darkSince) darkSince = Date.now();
       } else if (raw[0] === null || raw[0] > 8) darkSince = 0;
@@ -2279,11 +2304,77 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     byId('clipHow').textContent = 'Open Clipboard in the installed Xperia app. Start a session there, then visit the address it shows in this browser.';
   }
 
-  // A single proximity sensor is a switch, not a directional tracker. Act on release.
+  // Both sources share the same hold cues and act on release.
   var handMenu, handTimeout, holdStart=0, handArmed=false, speechResult=null;
   var holdChoose=1000, holdBack=2400;
   var pendingRelease=0, lastFallback=0, signalTimer=0;
-  function handsOn() { return phone && byId('gesture').checked && !byId('gesture').disabled; }
+  var scene=null;
+  function handsOn() { return phone && byId('gesture').value!=='off' && !byId('gesture').disabled; }
+  function cameraOn() { return handsOn() && byId('gesture').value==='camera'; }
+
+  // The Android bridge only supplies scene averages. Learn the uncovered view and
+  // look for a sudden loss of detail as a palm fills the lens. Freeze the reference
+  // during a hold, even if auto-exposure brightens the palm again.
+  function cameraSample(value) {
+    if (!cameraOn() || document.hidden) return;
+    var status={starting:'Starting…',retrying:'Retrying…',missing:'No camera',
+      unavailable:'Unavailable',unsupported:'Unsupported'};
+    if (status[value]) {
+      scene=null;
+      near=false;
+      resetHand();
+      byId('cameraLamp').hidden=value!=='starting';
+      renderReading(status[value],value==='starting'?'':'issue');
+      if (value==='unavailable') byId('sensorStatus').textContent='Camera busy or blocked. Close other camera apps, then select Off and Front camera again.';
+      return;
+    }
+    var f=value.split(',').map(Number);
+    if (f.length!==5 || !f.every(isFinite)) return;
+    byId('cameraLamp').hidden=false;
+    var t=f[0], light=f[1], detail=f[2];
+    if (!scene || t-scene.last>600 || t<=scene.last) {
+      resetHand();
+      near=false;
+      scene={start:t,last:t,light:light,detail:detail,cr:f[3],cb:f[4],hits:0,held:0};
+    }
+    var s=scene;
+    s.last=t;
+    function learn(rate) {
+      s.light+=rate*(light-s.light);
+      s.detail+=rate*(detail-s.detail);
+      s.cr+=rate*(f[3]-s.cr);
+      s.cb+=rate*(f[4]-s.cb);
+    }
+    if (t-s.start<1500 || s.light<36) {
+      learn(.3);
+      if (s.light<36) s.start=t;
+      renderReading(s.light<36?'Too dark':'Calibrating…',s.light<36?'issue':'');
+      return;
+    }
+    var color=Math.abs(f[3]-s.cr)+Math.abs(f[4]-s.cb);
+    var dim=light<s.light*.58;
+    var soft=detail<Math.max(45,s.detail*.5);
+    var blocked=soft && (dim || color>=15 || (s.detail>70 && detail<s.detail*.3));
+    var restored=light>Math.max(30,s.light*.57) &&
+      (s.detail>60 ? detail>s.detail*.58 : color<12 || detail>60);
+    // Two consecutive samples on each edge reject a flash or a dropped frame.
+    s.hits=(s.held?restored:blocked)?s.hits+1:0;
+    if (s.hits>=2) {
+      s.held=s.held?0:t;
+      s.hits=0;
+    }
+    if (s.held && t-s.held>3500) {
+      scene=null;
+      near=false;
+      resetHand();
+      renderReading('Clear lens','issue');
+      return;
+    }
+    if (!s.held && !blocked) learn(.035);
+    near=!!s.held;
+    renderReading(near?'Palm':'Clear',near?'near':'far');
+    watchHand(near);
+  }
 
   function setupDock() {
     if (!phone) return;
@@ -2291,8 +2382,8 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
       // Migrate once. Later choices in settings survive reloads.
       byId('auto').checked = true;
       phone.setOpenOnPower(true);
-      if (phone.hasProximity()) {
-        byId('gesture').checked = true;
+      if (phone.hasProximity() && !cameraOn()) {
+        byId('gesture').value = 'proximity';
         phone.setGestures(true);
       }
       state.dockReady = true;
@@ -2302,7 +2393,15 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   }
   function refreshHands() {
     document.querySelector('main').className = handsOn() ? 'hands' : '';
-    byId('waveStatus').textContent = 'Hold 1 s for modes' + (hasVoice ? ' · Voice available' : '');
+    scene=null;
+    near=false;
+    byId('cameraLamp').hidden=true;
+    byId('waveLabel').textContent=cameraOn()?'Front camera':'Wave for controls';
+    byId('waveStatus').textContent = 'Hold 1 s for modes' + (hasVoice && !cameraOn() ? ' · Voice available' : '');
+    byId('sensorHint').textContent=cameraOn() ?
+      'Leave the lens clear for 2 seconds. Pass your palm close to the camera for controls, or hold until “Release for modes” and lift away.' :
+      'With SONY upright, cover the small sensor just left of the front camera. On Home, look for Far → Near → Far. Wave for controls or hold 1 second for modes. Release to act.';
+    if (cameraOn()) renderReading('Starting…','');
     resetHand();
   }
   function clearHold() {
@@ -2317,7 +2416,7 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     clearTimeout(pendingRelease);
     pendingRelease=0;
   }
-  function renderProximity(label,style) {
+  function renderReading(label,style) {
     if (style==='near' || style==='far') {
       clearTimeout(signalTimer);
       signalTimer=0;
@@ -2326,7 +2425,7 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     if (badge.textContent===label && badge.className===style) return;
     badge.textContent=label;
     badge.className=style;
-    byId('sensorStatus').textContent='Proximity · '+label;
+    byId('sensorStatus').textContent=(cameraOn()?'Front camera · ':handsOn()?'Proximity · ':'')+label;
   }
   function selectSensors(retry) {
     resetHand();
@@ -2334,17 +2433,18 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     if (!phone || !phone.selectScreen) return;
     // The existing APK's companion profile reports both cover durations and live proximity.
     // The lab needs its full sensor set, so there we time its 125 ms samples instead.
-    phone.selectScreen(handsOn() && screen!=='lab' ? 'companion' : screen);
+    phone.selectScreen(handsOn() && !cameraOn() && screen!=='lab' ? 'companion' : screen);
+    if (cameraOn()) return;
     if (!handsOn()) {
-      renderProximity(byId('gesture').disabled?'Not detected':'Controls off','issue');
+      renderReading(byId('gesture').disabled?'Not detected':'Controls off','issue');
       return;
     }
-    renderProximity(retry?'Retrying…':'Checking…','');
+    renderReading(retry?'Retrying…':'Checking…','');
     // One re-registration for a failed startup. A steady Far is a valid reading.
     signalTimer=setTimeout(function () {
       if (document.hidden || !handsOn()) return;
       if (!retry) selectSensors(true);
-      else renderProximity('No reading','issue');
+      else renderReading('No reading','issue');
     },3000);
   }
   function nativeRelease(ms) {
@@ -2374,7 +2474,8 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
       handArmed=true;
       clearHold();
       if (duration<100 || duration>3500) return;
-      if (screen==='lab') handEvent(duration);
+      if (cameraOn()) releaseHand(duration);
+      else if (screen==='lab') handEvent(duration);
       else {
         // Outside the lab the APK normally times gestures. Recover a missing
         // callback from an observed Far → Near → Far sequence, once per release.
@@ -2414,7 +2515,11 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   }
   document.addEventListener('visibilitychange',function () {
     resetHand();
-    if (document.hidden) closePicker();
+    if (document.hidden) {
+      closePicker();
+      scene=null;
+      byId('cameraLamp').hidden=true;
+    }
     else if (handsOn()) selectSensors();
   });
   function handEvent(ms) {
@@ -2513,7 +2618,8 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     items.push(['Settings',dockSettings]);
     menu('Hand controls',items,hasVoice && !clipActive ?
       'Speak opens Android speech recognition. It may send audio online.' :
-      clipActive ? 'Voice pauses during clipboard sharing.' : 'Use the sensor beside the earpiece.');
+      clipActive ? 'Voice pauses during clipboard sharing.' : cameraOn() ?
+      'Pass your palm close to the front camera. Lift it fully between passes.' : 'Use the sensor beside the earpiece.');
   }
   function dockSettings() {
     var items=[];

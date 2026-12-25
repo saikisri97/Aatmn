@@ -7,11 +7,22 @@ Aatmn is a dock app for the Sony Xperia Z Ultra C6802 running Android 5.1.1. It 
 1. Copy the [signed Aatmn APK](https://github.com/saikisri97/Aatmn/releases/latest/download/Aatmn.apk) to the phone’s Downloads folder or a microSD card. If the USB port is in use, reconnect the OTG mouse after the transfer.
 2. Open the APK in the phone’s file manager. If prompted, enable **Settings → Security → Unknown sources** for the installation, then restore its previous setting.
 3. Choose **Update** if Jarvis Desk or Jarvis OS is already installed. Aatmn uses the same package and signing certificate. Uninstalling clears saved data. Browser notes live in separate storage.
-4. Launch Aatmn once on Wi-Fi. Dashboard 4 and later enable hand controls if the phone has a proximity sensor and turn on opening when connected to power. Any charger can trigger it. It also requests a launch after reboot on external power. You may need to unlock the phone first. The top-right sliders let you change these defaults.
+4. Launch Aatmn once on Wi-Fi. The app defaults to proximity controls where available and opens when connected to power. Any charger can trigger it. It also requests a launch after reboot on external power. You may need to unlock the phone first. The top-right sliders let you change these defaults.
+
+## Use the front camera if proximity stays Near
+
+1. If you're on Aatmn 2.2, use the setup mouse on Wi-Fi. Open the top-right sliders, choose **Check now → Install app update**, then confirm the update in Android. Version 2.3 adds the camera permission. You can also install the signed APK above over your current app.
+2. Open **Desk settings → Hand controls → Front camera**. Camera input is opt-in. The phone remembers the choice and ignores proximity for gestures. Sensor lab still shows the physical proximity reading.
+3. Keep the lens clear for two seconds in a lit room. Close settings. When **Clear** appears, hold your palm very close to the front lens so it fills the view. Watch for **Palm**, then **Release for modes**. Lift your hand completely.
+4. For Kitchen, make one short pass lasting about half a second and lift away. Hold for the Kitchen cue and release. A 2.5–3 second hold takes you back.
+
+The green camera icon indicates camera use while Aatmn is in the foreground. The app processes preview frames in memory, sends just brightness, detail and colour averages to the local dashboard, and releases the camera when it leaves the foreground. It saves and uploads no images. Choose **Off** or **Proximity sensor** to stop camera input.
+
+This detects a close obstruction. Other objects or sudden lighting changes can trigger it. If **Clear** never changes, move your palm closer and make sure it fills the view. If you see **Too dark**, add room light and let the camera recalibrate. For **Unavailable**, close other camera apps and switch Hand controls off and back to Front camera. Camera use draws extra power. Check the charging trend in settings when testing on the dock.
 
 ## Switch modes with your hand
 
-When **Hold 1 s for modes** appears on Home or Desk, the switcher is ready. Close any open menus. From any mode, cover the sensor beside the earpiece until you see **Release for modes** and lift your hand. The carousel starts on the current mode.
+When **Hold 1 s for modes** appears on Home or Desk, the switcher is ready. Close any open menus. From any mode, cover the selected sensor or camera until you see **Release for modes** and lift your hand. The carousel starts on the current mode.
 
 1. Make a short pass to highlight the next mode. Uncover the sensor fully between passes.
 2. Hold for 1–2 seconds and release to enter the highlighted mode.
@@ -21,13 +32,13 @@ For a quick test from Home, hold, wave once and hold again. The companion should
 
 ### Check the proximity sensor
 
-Dashboard 6 shows a live reading beside **Wave for controls**. With the SONY logo upright, find the [small sensor just left of the front camera](https://www.bhphotovideo.com/lit_files/93400.pdf#page=6). Leave it clear for two seconds (**Far**), cover it for about 1.5 seconds (**Near**) and lift your hand fully (**Far**). Aatmn can use this sequence to open the mode selector even if Android misses the separate gesture timing event.
+Proximity mode shows a live reading beside **Wave for controls**. With the SONY logo upright, find the [small sensor just left of the front camera](https://www.bhphotovideo.com/lit_files/93400.pdf#page=6). Leave it clear for two seconds (**Far**), cover it for about 1.5 seconds (**Near**) and lift your hand fully (**Far**). Aatmn can use this sequence to open the mode selector even if Android misses the separate gesture timing event.
 
 If it stays **Near**, check whether the case, dock or a screen protector covers the sensor. If it stays **Far**, cover the sensor directly with a fingertip. **No reading** means Android supplied no value after one retry.
 
 ## Use Aatmn without a mouse
 
-When **Wave for controls** appears, uncover the sensor beside the earpiece, then pass a hand close to it. Each short pass advances the highlight. Cover it for about 1–2 seconds and release to choose. Hold for about 2.5–3 seconds and release to go back. Watch the release cue. Covers longer than 3.5 seconds are ignored. Menus close after 25 seconds of inactivity unless you are editing text.
+Once the camera reads **Clear** or proximity reads **Far**, pass a hand close to it. Each short pass advances the highlight. Cover it for about 1–2 seconds and release to choose. Hold for about 2.5–3 seconds and release to go back. Watch the release cue. Covers longer than 3.5 seconds are ignored. Menus close after 25 seconds of inactivity unless you are editing text.
 
 Try **Timer → 5 min focus** or **Launch Orbit**. The menu changes in Sensor lab and Clipboard to expose their controls. During Orbit a pass triggers a roll and the companion lands automatically.
 
@@ -38,7 +49,7 @@ Keep the OTG mouse for setup, system permission dialogs and Android installation
 ## Try the seven modes
 
 - **Home** shows the companion. It follows the pointer, waves when clicked, dozes in low light, reacts to a sudden movement and celebrates completed work. Motion sensitivity depends on the desk and dock.
-  - **Orbit 03** plays once when the updated phone is idle on Companion, unless reduced motion is enabled. Choose **Launch** or run the command “orbit” to replay the 15-second flight. Click the sky or briefly cover the proximity sensor near the earpiece for a barrel roll. Choose **Return** or press Back to land early.
+  - **Orbit 03** plays once when the updated phone is idle on Companion, unless reduced motion is enabled. Choose **Launch** or run the command “orbit” to replay the 15-second flight. Click the sky or make a short pass over your selected input for a barrel roll. Choose **Return** or press Back to land early.
 - **Desk** stores a next step, searchable notes and timer state on the phone. Try “Next check the figures”, “Focus for 40 minutes”, “Pause”, “Resume timer”, “Stop timer”, “Break”, “Remember to send the draft”, “Where was I?” or “Find draft”. The timer restores after reopening. Keep Aatmn visible for the completion vibration. The daily total counts completed focus sessions. **Speak** appears when Android offers a speech recognizer. The external service may send audio online.
 - **Kitchen** provides cooking timers from 1 to 45 minutes through **Wave → Timer**. Camera recognition and grocery tracking are future features.
 - **Health** offers 2, 5 and 10 minute stretch breaks. All modes share a single timer, so switching leaves a running or paused countdown in place.

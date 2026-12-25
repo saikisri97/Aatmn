@@ -26,9 +26,11 @@ public final class DeskActivity extends Activity {
     private static final String DASHBOARD = "file:///android_asset/Aatmn.html";
     private static final int SPEAK = 1;
     private static final String GESTURES = "gestures";
+    private static final String CAMERA_GESTURES = "cameraGestures";
     private SharedPreferences settings;
     private WebView page;
     private DeskSensors sensors;
+    private GestureCamera camera;
     private WirelessClipboard exchange;
     private DeskUpdates updates;
     private String screen = "desk";
@@ -39,6 +41,7 @@ public final class DeskActivity extends Activity {
         super.onCreate(state);
         settings = getSharedPreferences(PowerReceiver.SETTINGS, MODE_PRIVATE);
         sensors = new DeskSensors(this, (SensorManager) getSystemService(SENSOR_SERVICE));
+        camera = new GestureCamera(this);
         exchange = new WirelessClipboard(getApplicationContext());
         page = new WebView(this);
         page.setBackgroundColor(0xff081119);
@@ -65,6 +68,7 @@ public final class DeskActivity extends Activity {
 
     void loadDashboard(UpdateBundle bundle) {
         ready = false;
+        camera.enable(false);
         exchange.setPage(bundle == null ? null : bundle.clipboard);
         if (bundle == null) page.loadUrl(DASHBOARD);
         else page.loadDataWithBaseURL(DASHBOARD, bundle.html, "text/html", "UTF-8", DASHBOARD);
@@ -104,12 +108,14 @@ public final class DeskActivity extends Activity {
         exchange.setForeground(true);
         page.onResume();
         updates.resume();
+        updateCamera();
         registerReceiver(battery, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         updateSensor();
     }
 
     @Override protected void onPause() {
         resumed = false;
+        camera.enable(false);
         updates.pause();
         exchange.setForeground(false);
         updateSensor();
@@ -120,6 +126,7 @@ public final class DeskActivity extends Activity {
 
     @Override protected void onDestroy() {
         ready = false;
+        camera.close();
         updates.close();
         page.removeJavascriptInterface("Xperia");
         page.removeJavascriptInterface("Exchange");
@@ -141,6 +148,10 @@ public final class DeskActivity extends Activity {
 
     private void updateSensor() {
         sensors.select(resumed ? screen : "", settings.getBoolean(GESTURES, false));
+    }
+
+    private void updateCamera() {
+        camera.enable(ready && resumed && settings.getBoolean(CAMERA_GESTURES, false));
     }
 
     private Intent speechRequest() {
@@ -171,6 +182,7 @@ public final class DeskActivity extends Activity {
             runOnUiThread(() -> {
                 if (isDestroyed() || ready) return;
                 ready = true;
+                updateCamera();
                 page.clearHistory();
                 updates.loaded();
                 deliverSpeech();
@@ -208,6 +220,18 @@ public final class DeskActivity extends Activity {
         }
         @JavascriptInterface public boolean gestures() {
             return settings.getBoolean(GESTURES, false);
+        }
+        @JavascriptInterface public boolean cameraGestures() {
+            return settings.getBoolean(CAMERA_GESTURES, false);
+        }
+        @JavascriptInterface public void setHandInput(String input) {
+            if (!"camera".equals(input) && !"proximity".equals(input) && !"off".equals(input)) return;
+            settings.edit().putBoolean(CAMERA_GESTURES, "camera".equals(input))
+                    .putBoolean(GESTURES, "proximity".equals(input)).apply();
+            runOnUiThread(() -> {
+                updateSensor();
+                updateCamera();
+            });
         }
         @JavascriptInterface public void setGestures(boolean enable) {
             settings.edit().putBoolean(GESTURES, enable).apply();

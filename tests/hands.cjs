@@ -19,7 +19,7 @@ await p.addInitScript(()=>{
       send(r,v){if(r!==rev)return 409;text=v;rev++;return 200}
     };
     window.Xperia={
-      dashboardReady(){window.isReady=true;window.deskEvent('updates','check|Aatmn 2.2 · Dashboard 6|Up to date.')},
+      dashboardReady(){window.isReady=true;window.deskEvent('updates','check|Aatmn 2.3 · Dashboard 1|Up to date.')},
       checkUpdates(){window.checked=true;window.deskEvent('updates','install|Aatmn 2.2 · Dashboard 1|App update available. Android will ask you to confirm.')},
       installUpdate(){window.installRequested=true},
       selectScreen(s){ window.active=s; },
@@ -27,6 +27,8 @@ await p.addInitScript(()=>{
       saveState(data){localStorage.setItem('mock',data);return true},
       hasVoice(){return location.hash==='#voice'},hasProximity(){return true},gestures(){return localStorage.getItem('hands')==='true'},
       setGestures(value){localStorage.setItem("hands",String(value))},openOnPower(){return localStorage.getItem('open')==='true'},
+      cameraGestures(){return localStorage.getItem('camera')==='true'},
+      setHandInput(name){this.setGestures(name==='proximity');localStorage.setItem('camera',String(name==='camera'))},
       setOpenOnPower(value){localStorage.setItem("open",String(value))},pulse(){window.pulsed=true},
       listen(){window.spoke=true;window.deskEvent('speech',window.phrase || '')}
     };
@@ -185,7 +187,58 @@ for (const [width,height] of [[640,360],[800,430],[960,492],[375,760]]){
  assert.deepEqual(layout,[0,0]);
  await back();
 }
+// Only setup uses the pointer. Replay front-camera summaries with proximity pinned Near.
+await p.setViewportSize({width:640,height:360});
+assert(!await p.evaluate(()=>Xperia.cameraGestures()));
+const setInput=async input=>{
+  await p.click('#controls');
+  await p.selectOption('#gesture',input);
+  await p.click('#close');
+};
+await setInput('camera');
+assert(await p.evaluate(()=>Xperia.cameraGestures()&&!Xperia.gestures()));
+await boot();
+assert.equal(await p.inputValue('#gesture'),'camera');
+const camera=async text=>p.evaluate(v=>deskEvent('camera',v),text);
+const scene='110,160,128,128',palm='40,0,145,112',brightPalm='131,12,149,109',dark='20,5,128,128';
+const frames=async (count,values=scene)=>p.evaluate(([n,s])=>{
+  for(let i=0;i<n;++i){
+    advance(100);
+    deskEvent('sensors','42.0,1.0,0,9,0,0,,,,,,,0');
+    deskEvent('camera',Date.now()+','+s);
+  }
+},[count,values]);
+const badge=()=>p.textContent('#proxReading');
+await camera('starting');
+await frames(25,dark);assert.equal(await badge(),'Too dark');
+await frames(24);assert.equal(await badge(),'Clear');
+await expectVisible('#cameraLamp');
+await gesture(1400); // stale proximity duration and its samples must be ignored
+await pickerClosed();assert.equal(await badge(),'Clear');
+await frames(20);
+await frames(1,palm);await frames(5);await pickerClosed();
+assert(!await p.isVisible('#handsMenu'));
+await frames(14,palm);assert.equal(await badge(),'Palm');
+assert.equal(await p.textContent('#holdText'),'Release for modes');
+await camera('retrying');await frames(20);await pickerClosed();
+await frames(42,palm);await frames(25);await pickerClosed();
+assert(!await p.isVisible('#handsMenu'));
+await frames(5,palm);await frames(10,brightPalm);await pickerClosed();
+assert.equal(await badge(),'Palm');await frames(4);
+await expectVisible('#modePicker');assert.equal(await highlighted(),'Home');
+await frames(4,palm);await frames(4);assert.equal(await highlighted(),'Kitchen');
+await frames(15,palm);await frames(4);assert.equal(await currentMode(),'kitchen');
+await frames(4,palm);await frames(4);await expectVisible('#handsMenu');
+await frames(27,palm);await frames(4);assert(!await p.isVisible('#handsMenu'));
+await frames(27,palm);await frames(4);assert.equal(await currentMode(),'companion');
+await camera('unavailable');assert.equal(await badge(),'Unavailable');
+assert(!await p.isVisible('#cameraLamp'));
+await setInput('off');await frames(20);await frames(15,palm);await frames(5);
+assert(!await p.isVisible('#waveBar'));await pickerClosed();
+await setInput('proximity');await sample(0);assert.equal(await badge(),'Far');
+await hold();await expectVisible('#modePicker');
 assert.deepEqual(errors,[]);
+console.log('PASS camera opt-in, stuck proximity, darkness, flicker, interrupted and long holds, auto-exposure, Kitchen, Back and opt-out');
 console.log('PASS seven modes, cancel, expiry, timer continuity, touch-free menus, spelling, notes, tasks, lab, clipboard, settings, Orbit, optional speech, sizing');
 }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1;});
