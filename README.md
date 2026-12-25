@@ -11,6 +11,10 @@ Aatmn is a dock app for the Sony Xperia Z Ultra C6802 running Android 5.1.1. It 
 
 ## Today and synced calendars
 
+Version 2.7 gives the noticeboard its own layout, with clocks on the left, schedule on the right and weather at the bottom. Account settings opens Android's account sync page. Add a Google account there, enable Calendar sync and choose Sync now. Then return to Aatmn and choose Refresh. The calendar status checks whether a Google calendar sync adapter exists and whether any calendars have been synced locally.
+
+Browser sign-in alone does not populate Android's calendar database. A phone without Google's calendar sync component cannot supply Google events through this connection. The app reports that condition rather than claiming your cloud calendar is empty.
+
 The noticeboard opens first in Aatmn 2.6. It has large Germany and India clocks and a compact weather strip for Uppal, Nallagandla and Paramkudi. The clocks work offline. Weather needs Wi-Fi and may be unavailable on older Android TLS.
 
 The noticeboard fills the Xperia screen without Android's status or navigation bars. Its older tools remain under hand controls. Hold a palm to open the controls, use a short pass to move through schedule cards, or hold longer to return Home. An OTG mouse can click the noticeboard to open controls during setup. Swipe from the edge if you need Android's system bars.

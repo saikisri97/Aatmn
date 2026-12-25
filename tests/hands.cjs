@@ -72,6 +72,10 @@ await boot();await p.waitForTimeout(300);
 assert.equal(await p.getAttribute('main','data-mode'),'today');
 assert.match(await p.textContent('#germanyClock'),/^\d\d:\d\d$/);
 assert.match(await p.textContent('#indiaClock'),/^\d\d:\d\d$/);
+await p.evaluate(()=>deskEvent('calendar',JSON.stringify({events:[],calendars:0,googleCalendars:0,googleSyncAvailable:false})));
+assert.match(await p.textContent('#todayStatus'),/sync is not installed/);
+await p.evaluate(()=>deskEvent('calendar',JSON.stringify({events:[],calendars:0,googleCalendars:0,googleSyncAvailable:true})));
+assert.match(await p.textContent('#todayStatus'),/No calendars synced/);
 await p.evaluate(()=>{
   const now=Date.now();
   deskEvent('calendar',JSON.stringify({events:[

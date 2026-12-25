@@ -211,7 +211,15 @@ public final class DeskActivity extends Activity {
             runOnUiThread(() -> updates.check(true));
         }
         @JavascriptInterface public void refreshCalendar() {
-            calendar.refresh();
+            calendar.refreshNow();
+        }
+        @JavascriptInterface public void openCalendarAccounts() {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(android.provider.Settings.ACTION_SYNC_SETTINGS)); }
+                catch (ActivityNotFoundException error) {
+                    startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));
+                }
+            });
         }
         @JavascriptInterface public void refreshWeather() { weather.refresh(); }
         @JavascriptInterface public void setBedtime(boolean sleeping) {

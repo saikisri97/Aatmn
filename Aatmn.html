@@ -296,6 +296,37 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
 main[data-mode="today"] { max-width:none; max-height:none; height:100vh; padding:2vh 4%; }
 main[data-mode="today"] header { display:none; }
 main[data-mode="today"] #waveBar { display:none; }
+main[data-mode="today"] #form, main[data-mode="today"] footer { display:none; }
+main[data-mode="today"] { padding:2vh 3%; min-height:0; }
+#todayView { display:flex; flex-direction:column; overflow:hidden; }
+.boardTop,.boardBottom { display:flex; justify-content:space-between; align-items:center; flex:none; }
+.boardTop { height:7vh; color:#b5bbca; font-size:11px; letter-spacing:2px; }
+.boardTop b { color:#b0a3c6; }
+.boardTop button { font-size:12px; letter-spacing:0; }
+.boardBody { display:flex; flex:1; min-height:0; padding:2vh 0; }
+.boardBody .noticeClocks { width:62%; flex:none; align-items:center; margin:0; padding-right:3%; }
+.boardBody .noticeClocks div { border:0; background:none; padding:6px; }
+.boardBody .noticeClocks canvas { width:31vw; height:31vw; max-width:100%; max-height:54vh; }
+.boardAgenda { flex:1; min-width:0; padding-left:3%; border-left:1px solid #343443; overflow:auto; }
+.boardAgenda .sectionTitle { display:block; }
+.boardAgenda h2 { font-size:22px; color:#e4e0ea; margin:0 0 7px; }
+.boardAgenda #todayDate { font-size:12px; color:#aab1bf; }
+.boardAgenda #todayStatus { font-size:13px; line-height:1.5; color:#adb4c6; }
+.boardAgenda .todayCard { padding:14px 0; background:none; border:0; border-top:1px solid #353541; border-radius:0; }
+.boardAgenda .todayCard strong { font-size:24px; line-height:1.35; }
+.boardAgenda .todayCard span { font-size:13px; color:#afa6c7; }
+#calendarSetup button { min-height:36px; font-size:12px; padding:0 9px; margin:3px 4px 3px 0; background:#282735; }
+#calendarHelp { font-size:12px; line-height:1.5; color:#969baa; }
+.boardBottom { min-height:8vh; border-top:1px solid #343443; gap:16px; }
+.boardBottom #weatherStrip { margin:0; font-size:12px; }
+.boardBottom>span { font-size:11px; color:#8f95a4; }
+@media(max-width:599px) {
+  .boardBody { flex-direction:column; overflow:auto; }
+  .boardBody .noticeClocks { width:100%; padding:0; }
+  .boardBody .noticeClocks canvas { width:36vw; height:36vw; }
+  .boardAgenda { padding:16px 0 0; border-left:0; overflow:visible; }
+  .boardBottom { display:block; padding-top:10px; }
+}
 .noticeClocks { display:flex; gap:3%; justify-content:space-between; margin:1vh 0 2vh; text-align:center; }
 .noticeClocks div { flex:1; min-width:0; border-top:2px solid; padding:9px 14px 12px; }
 .noticeClocks small,.noticeClocks em { display:block; font-size:11px; font-style:normal; letter-spacing:2px; }
@@ -461,15 +492,23 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   </div>
 </section>
 <section id="todayView" hidden>
+  <div class="boardTop"><span>AATMN <b>·</b> DAILY NOTICEBOARD</span><button id="boardSettings" class="bare">Settings</button></div>
+  <div class="boardBody">
   <div class="noticeClocks">
     <div class="germanClock"><small>DEUTSCHLAND <span>· CET / CEST</span></small><canvas id="germanyDial" role="img" aria-label="Germany analog clock"></canvas><strong id="germanyClock">--:--</strong><em>PRÄZISE ZEIT</em></div>
     <div class="indianClock"><small>భారత కాలం <span>· INDIA</span></small><canvas id="indiaDial" role="img" aria-label="India analog clock"></canvas><strong id="indiaClock">--:--</strong><em>INDIAN STANDARD TIME</em></div>
   </div>
-  <div id="weatherStrip">Weather connection planned for Uppal · Nallagandla · Paramkudi</div>
+  <div class="boardAgenda">
   <div class="sectionTitle"><h2>Schedule</h2><span id="todayDate"></span></div>
   <p id="todayStatus">Reading calendars on this phone…</p>
   <div id="todayCards"></div>
-  <p class="muted">Tasks shown here are Aatmn next steps. Google Tasks is not connected yet.</p>
+  <div id="calendarSetup">
+    <button id="connectCalendar">Account settings</button><button id="reloadCalendar">Refresh</button>
+    <p id="calendarHelp">Sign in through Android Settings and enable Calendar sync. Browser sign-in alone does not sync events.</p>
+  </div>
+  </div>
+  </div>
+  <div class="boardBottom"><div id="weatherStrip">Uppal · Nallagandla · Paramkudi — waiting for weather</div><span>Wave for next · Hold for controls</span></div>
 </section>
 <section id="lab" hidden>
   <div class="sectionTitle">
@@ -1538,10 +1577,19 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
           new Date(event.begin).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})};
       });
     if (state.step) cards.push({title:state.step, detail:'Aatmn next step'});
-    byId('todayStatus').textContent=calendarData && calendarData.error ? calendarData.error :
+    var status=calendarData && calendarData.error ? calendarData.error :
       !calendarData ? 'Reading synced calendars…' :
       events.length ? cards.length+' items ahead' :
       'No events on the device today. Check Android account Calendar sync.';
+    if(calendarData && !calendarData.error && calendarData.calendars===0)
+      status=calendarData.googleSyncAvailable ? 'No calendars synced on this phone.' :
+        'Google Calendar sync is not installed or available on this phone.';
+    else if(calendarData && !calendarData.error && calendarData.googleCalendars===0)
+      status='No Google calendars synced · '+(calendarData.calendars||0)+' device calendars';
+    byId('todayStatus').textContent=status;
+    byId('calendarHelp').textContent=calendarData && calendarData.googleSyncAvailable===false ?
+      'Aatmn reads Android calendars. This phone has no Google Calendar sync service. Adding a browser account will not supply events.' :
+      'Android Settings → Add account → Google. Then enable Calendar sync and choose Sync now.';
     if (!cards.length) return;
     todayIndex=(todayIndex+cards.length)%cards.length;
     var card=document.createElement('div');
@@ -1553,6 +1601,19 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   }
   byId('todayView').onclick=function () {
     if (!handMenu && !picker && !panel) openHands();
+  };
+  byId('boardSettings').onclick=function (event) { event.stopPropagation(); byId('controls').click(); };
+  byId('connectCalendar').onclick=function (event) {
+    event.stopPropagation();
+    if(phone && phone.openCalendarAccounts) phone.openCalendarAccounts();
+    else say('Open Android Settings → Accounts → Add account → Google');
+  };
+  byId('reloadCalendar').onclick=function (event) {
+    event.stopPropagation();
+    if(phone && phone.refreshCalendar) {
+      byId('todayStatus').textContent='Checking device calendars…';
+      phone.refreshCalendar();
+    }
   };
 
   function react(mood, seconds) {
@@ -2816,6 +2877,7 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
       items.push(['Next card',function () { todayIndex++; renderToday(); }],
         ['Previous card',function () { todayIndex--; renderToday(); }],
         ['Refresh calendar',function () { if (phone && phone.refreshCalendar) phone.refreshCalendar(); }]);
+      if(phone && phone.openCalendarAccounts) items.push(['Account settings',function () { phone.openCalendarAccounts(); }]);
     } else if (screen==='lab') {
       items.push(['Next sensor',push('channel'+((selected+1)%channels.length))],
         [frozen?'Go live':'Freeze',push('freeze')],['Reset graph',push('resetPlot')]);

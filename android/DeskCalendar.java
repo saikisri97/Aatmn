@@ -2,6 +2,8 @@ package local.jarvis.desk;
 
 import android.content.ContentUris;
 import android.content.Context;
+import android.content.ContentResolver;
+import android.content.SyncAdapterType;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.CalendarContract;
@@ -47,9 +49,29 @@ final class DeskCalendar {
         });
     }
 
+    void refreshNow() {
+        ui.post(() -> {
+            checked = 0;
+            refresh();
+        });
+    }
+
     private String read() {
         JSONArray events = new JSONArray();
         try {
+            int calendars=0, google=0;
+            try (Cursor rows=desk.getContentResolver().query(CalendarContract.Calendars.CONTENT_URI,
+                    new String[]{CalendarContract.Calendars.ACCOUNT_TYPE},null,null,null)) {
+                if(rows!=null) while(rows.moveToNext()) {
+                    calendars++;
+                    if("com.google".equals(rows.getString(0))) google++;
+                }
+            }
+            boolean googleSync=false;
+            for(SyncAdapterType adapter:ContentResolver.getSyncAdapterTypes()) {
+                if("com.android.calendar".equals(adapter.authority) &&
+                        "com.google".equals(adapter.accountType)) googleSync=true;
+            }
             Calendar day = Calendar.getInstance();
             day.set(Calendar.HOUR_OF_DAY, 0);
             day.set(Calendar.MINUTE, 0);
@@ -77,7 +99,9 @@ final class DeskCalendar {
                     }
                 }
             }
-            return new JSONObject().put("events", events).toString();
+            return new JSONObject().put("events", events).put("calendars",calendars)
+                    .put("googleCalendars",google).put("googleSyncAvailable",googleSync)
+                    .put("checked",System.currentTimeMillis()).toString();
         } catch (SecurityException denied) {
             return "{\"error\":\"Calendar access denied\"}";
         } catch (Exception unavailable) {
