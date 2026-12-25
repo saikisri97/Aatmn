@@ -47,6 +47,7 @@ header { min-height:56px; height:12vh; max-height:80px; border-bottom:1px solid 
 #updateBox { border-bottom:1px solid #314858; padding-bottom:14px; margin-bottom:14px; }
 #updateBox strong { color:#69e8d2; }
 #updateBox p { margin:4px 0 10px; }
+#checkInfo { color:#acc4d5; font-size:13px; margin:4px 0 0; }
 .sliders { display:inline-block; width:20px; vertical-align:middle; }
 .sliders i { display:block; height:2px; margin:4px 0; background:#b9c9d6; }
 .sliders i:before { display:block; content:""; position:relative; top:-2px; left:4px; width:6px; height:6px; background:#b9c9d6; border-radius:50%; }
@@ -396,6 +397,7 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
     <div id="settingsPanel" hidden>
       <div id="updateBox" hidden>
         <strong id="buildLabel">Automatic updates</strong>
+        <div id="checkInfo">Auto-checks every 5 min on Wi-Fi</div>
         <p id="updateMessage" role="status">Checks GitHub every five minutes on Wi-Fi.</p>
         <button id="checkNow">Check now</button>
         <button id="install" class="primary" hidden>Install app update</button>
@@ -882,7 +884,20 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
     if (type === 'updates') {
       var update = value.split('|');
       byId('buildLabel').textContent = update[1];
-      byId('updateMessage').textContent = update[2];
+      var detail = update[2];
+      var queued = /^Dashboard [0-9]+ ready\./.exec(detail);
+      if (detail === 'Up to date.' || queued || update[0] === 'install' && detail.indexOf('App update available') === 0) {
+        var checked = new Date();
+        byId('checkInfo').textContent = 'Auto-checks every 5 min on Wi-Fi · Checked at ' +
+          two(checked.getHours()) + ':' + two(checked.getMinutes());
+      }
+      if (queued) {
+        queuedLabel = queued[0];
+        detail = pendingMessage();
+      } else {
+        queuedLabel = '';
+      }
+      byId('updateMessage').textContent = detail;
       byId('checkNow').disabled = update[0] === 'busy';
       byId('install').hidden = update[0] !== 'install';
       byId('controls').className = update[0] === 'install' ? 'bare available' : 'bare';
@@ -921,7 +936,10 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
     }
   };
 
-  byId('controls').onclick = function () { show('settings', 'Desk settings'); };
+  byId('controls').onclick = function () {
+    if (queuedLabel) byId('updateMessage').textContent = pendingMessage();
+    show('settings', 'Desk settings');
+  };
   if (phone) {
     if (phone.checkUpdates) {
       byId('updateBox').hidden = false;
@@ -949,9 +967,21 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
     } catch (error) { say('Full screen unavailable.'); }
   };
 
+  var queuedLabel = '';
+  function updateBlocker() {
+    if (state.endsAt || state.paused) return 'Waiting for the timer to end.';
+    if (clipActive) return 'Waiting for clipboard sharing to end.';
+    if (screen === 'lab') return 'Leave Sensor lab when you’re done with the readings.';
+    if (listening) return 'Waiting for speech input to finish.';
+    if (input.value) return 'Finish your draft first.';
+    if (!byId('storage').hidden) return 'Save your work before updating.';
+    return '';
+  }
+  function pendingMessage() {
+    return queuedLabel + ' ' + (updateBlocker() || 'Close settings and leave Aatmn idle for 10–15 seconds.');
+  }
   function readyToUpdate() {
-    return !document.hidden && !panel && !state.endsAt && !state.paused && !input.value &&
-      !listening && !clipActive && screen !== 'lab' && byId('storage').hidden;
+    return !document.hidden && !panel && !updateBlocker();
   }
   var lastInput = Date.now();
   function delayUpdate() { lastInput = Date.now(); }
