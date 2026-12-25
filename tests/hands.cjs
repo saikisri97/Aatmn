@@ -72,6 +72,22 @@ await boot();await p.waitForTimeout(300);
 assert.equal(await p.getAttribute('main','data-mode'),'today');
 assert.match(await p.textContent('#germanyClock'),/^\d\d:\d\d$/);
 assert.match(await p.textContent('#indiaClock'),/^\d\d:\d\d$/);
+await p.evaluate(()=>deskEvent('weather',JSON.stringify({checked:Date.now(),places:[
+  {name:'Uppal',temperature:28,code:0,local:false},
+  {name:'Nallagandla',temperature:27,code:2,local:false},
+  {name:'Paramkudi',temperature:29,code:61,local:false},
+  {name:'Current area',temperature:6,code:3,local:true}
+]})));
+assert.match(await p.textContent('#germanWeather'),/Current area · 6°C/);
+assert.match(await p.textContent('#weatherStrip'),/Uppal · 28°C/);
+assert(!(await p.textContent('#weatherStrip')).includes('Current area'));
+const order=await p.evaluate(()=>{
+  const left=document.querySelector('.germanClock').getBoundingClientRect();
+  const centre=document.querySelector('.boardAgenda').getBoundingClientRect();
+  const right=document.querySelector('.indianClock').getBoundingClientRect();
+  return left.right<=centre.left && centre.right<=right.left;
+});
+assert(order,'Germany, schedule and India should be side by side');
 await p.evaluate(()=>deskEvent('calendar',JSON.stringify({events:[],calendars:0,googleCalendars:0,googleSyncAvailable:false})));
 assert.match(await p.textContent('#todayStatus'),/sync is not installed/);
 await p.evaluate(()=>deskEvent('calendar',JSON.stringify({events:[],calendars:0,googleCalendars:0,googleSyncAvailable:true})));

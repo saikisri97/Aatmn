@@ -11,6 +11,10 @@ Aatmn is a dock app for the Sony Xperia Z Ultra C6802 running Android 5.1.1. It 
 
 ## Today and synced calendars
 
+Version 2.8 arranges Germany clock, schedule, and India clock in three columns. Each clock has weather beneath it. The Germany panel requests the phone's approximate network location while Aatmn is open and sends those coordinates to Open-Meteo for a local forecast. Enable Android Location after installing the update. Missing location or weather is labelled. Indian weather remains fixed to Uppal, Nallagandla and Paramkudi. Forecasts refresh every 30 minutes while the app is in the foreground.
+
+Sign into Google on the Sony through Account settings. A ChatGPT or browser login on another device cannot be transferred into Android calendar sync. Google account setup still requires the setup mouse and the Android account screen.
+
 Version 2.7 gives the noticeboard its own layout, with clocks on the left, schedule on the right and weather at the bottom. Account settings opens Android's account sync page. Add a Google account there, enable Calendar sync and choose Sync now. Then return to Aatmn and choose Refresh. The calendar status checks whether a Google calendar sync adapter exists and whether any calendars have been synced locally.
 
 Browser sign-in alone does not populate Android's calendar database. A phone without Google's calendar sync component cannot supply Google events through this connection. The app reports that condition rather than claiming your cloud calendar is empty.

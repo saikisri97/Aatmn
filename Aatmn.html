@@ -304,10 +304,14 @@ main[data-mode="today"] { padding:2vh 3%; min-height:0; }
 .boardTop b { color:#b0a3c6; }
 .boardTop button { font-size:12px; letter-spacing:0; }
 .boardBody { display:flex; flex:1; min-height:0; padding:2vh 0; }
-.boardBody .noticeClocks { width:62%; flex:none; align-items:center; margin:0; padding-right:3%; }
+.boardBody .noticeClocks { width:30%; flex:none; align-items:flex-start; margin:0; padding:2vh 0; }
 .boardBody .noticeClocks div { border:0; background:none; padding:6px; }
-.boardBody .noticeClocks canvas { width:31vw; height:31vw; max-width:100%; max-height:54vh; }
-.boardAgenda { flex:1; min-width:0; padding-left:3%; border-left:1px solid #343443; overflow:auto; }
+.boardBody .noticeClocks canvas { width:25vw; height:25vw; max-width:100%; max-height:44vh; }
+.boardAgenda { flex:1; min-width:0; padding:0 2%; margin:0 2%; border-left:1px solid #343443; border-right:1px solid #343443; overflow:auto; }
+.boardBody #weatherStrip,.boardBody #germanWeather { font-size:12px; line-height:1.6; margin:15px 0 0; color:#b6bdd2; }
+#locateWeather { font-size:11px; color:#aab1bf; min-height:30px; }
+.boardBottom a { color:#8f95a4; font-size:11px; text-decoration:none; }
+#weatherChecked { font-size:11px; color:#8f95a4; }
 .boardAgenda .sectionTitle { display:block; }
 .boardAgenda h2 { font-size:22px; color:#e4e0ea; margin:0 0 7px; }
 .boardAgenda #todayDate { font-size:12px; color:#aab1bf; }
@@ -324,7 +328,7 @@ main[data-mode="today"] { padding:2vh 3%; min-height:0; }
   .boardBody { flex-direction:column; overflow:auto; }
   .boardBody .noticeClocks { width:100%; padding:0; }
   .boardBody .noticeClocks canvas { width:36vw; height:36vw; }
-  .boardAgenda { padding:16px 0 0; border-left:0; overflow:visible; }
+  .boardAgenda { padding:16px 0; margin:0; border:0; overflow:visible; }
   .boardBottom { display:block; padding-top:10px; }
 }
 .noticeClocks { display:flex; gap:3%; justify-content:space-between; margin:1vh 0 2vh; text-align:center; }
@@ -495,8 +499,7 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   <div class="boardTop"><span>AATMN <b>·</b> DAILY NOTICEBOARD</span><button id="boardSettings" class="bare">Settings</button></div>
   <div class="boardBody">
   <div class="noticeClocks">
-    <div class="germanClock"><small>DEUTSCHLAND <span>· CET / CEST</span></small><canvas id="germanyDial" role="img" aria-label="Germany analog clock"></canvas><strong id="germanyClock">--:--</strong><em>PRÄZISE ZEIT</em></div>
-    <div class="indianClock"><small>భారత కాలం <span>· INDIA</span></small><canvas id="indiaDial" role="img" aria-label="India analog clock"></canvas><strong id="indiaClock">--:--</strong><em>INDIAN STANDARD TIME</em></div>
+    <div class="germanClock"><small>DEUTSCHLAND <span>· CET / CEST</span></small><canvas id="germanyDial" role="img" aria-label="Germany analog clock"></canvas><strong id="germanyClock">--:--</strong><em>PRÄZISE ZEIT</em><p id="germanWeather">Waiting for phone location</p><button id="locateWeather" class="bare">Use phone location</button></div>
   </div>
   <div class="boardAgenda">
   <div class="sectionTitle"><h2>Schedule</h2><span id="todayDate"></span></div>
@@ -507,8 +510,11 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     <p id="calendarHelp">Sign in through Android Settings and enable Calendar sync. Browser sign-in alone does not sync events.</p>
   </div>
   </div>
+  <div class="noticeClocks boardIndia">
+    <div class="indianClock"><small>భారత కాలం <span>· INDIA</span></small><canvas id="indiaDial" role="img" aria-label="India analog clock"></canvas><strong id="indiaClock">--:--</strong><em>INDIAN STANDARD TIME</em><div id="weatherStrip">Uppal · Nallagandla · Paramkudi — waiting for weather</div></div>
   </div>
-  <div class="boardBottom"><div id="weatherStrip">Uppal · Nallagandla · Paramkudi — waiting for weather</div><span>Wave for next · Hold for controls</span></div>
+  </div>
+  <div class="boardBottom"><a href="#" id="weatherCredit">Weather by Open-Meteo</a><span id="weatherChecked">Waiting for weather</span><span>Wave for next · Hold for controls</span></div>
 </section>
 <section id="lab" hidden>
   <div class="sectionTitle">
@@ -1287,9 +1293,21 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     if (type === 'weather') {
       try {
         var report=JSON.parse(value);
-        byId('weatherStrip').textContent=report.places.length ?
-          report.places.map(function (p) { return p.name+' '+Math.round(p.temperature)+'°C'; }).join('   ·   ') :
-          'Weather unavailable · Clock and calendar still work';
+        var india=report.places.filter(function(p){return !p.local;});
+        var local=report.places.filter(function(p){return p.local;})[0];
+        function conditions(code) { return code===0?'Clear':code<=3?'Cloudy':
+          code<=48?'Fog':code<=67?'Rain':code<=77?'Snow':code<=82?'Showers':code<=86?'Snow showers':'Storms'; }
+        byId('weatherStrip').textContent='';
+        ['Uppal','Nallagandla','Paramkudi'].forEach(function(name){
+          var place=india.filter(function(p){return p.name===name;})[0];
+          var line=document.createElement('div');
+          line.textContent=name+' · '+(place?Math.round(place.temperature)+'°C · '+conditions(place.code):'Unavailable');
+          byId('weatherStrip').appendChild(line);
+        });
+        byId('germanWeather').textContent=local ?
+          'Current area · '+Math.round(local.temperature)+'°C · '+conditions(local.code):
+          report.locationStatus || 'Phone location unavailable';
+        byId('weatherChecked').textContent='Weather checked '+new Date(report.checked).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
       } catch(error) { byId('weatherStrip').textContent='Weather unavailable'; }
       return;
     }
@@ -1603,6 +1621,17 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     if (!handMenu && !picker && !panel) openHands();
   };
   byId('boardSettings').onclick=function (event) { event.stopPropagation(); byId('controls').click(); };
+  byId('locateWeather').onclick=function(event) {
+    event.stopPropagation();
+    if(phone && phone.locateWeather) {
+      byId('germanWeather').textContent='Finding phone location…';
+      phone.locateWeather();
+    } else byId('germanWeather').textContent='Install Aatmn 2.8 to use phone location';
+  };
+  byId('weatherCredit').onclick=function(event) {
+    event.preventDefault();event.stopPropagation();
+    say('Weather by Open-Meteo · open-meteo.com · Approximate local forecast');
+  };
   byId('connectCalendar').onclick=function (event) {
     event.stopPropagation();
     if(phone && phone.openCalendarAccounts) phone.openCalendarAccounts();
