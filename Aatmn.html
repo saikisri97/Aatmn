@@ -285,7 +285,8 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
 }
 
 /* Dock hand controls */
-#gesture { margin-left:auto; padding:0 12px; color:#85f3df; background:#1b3444; }
+#handSetup select { margin-left:auto; padding:0 12px; min-width:160px; color:#85f3df; background:#1b3444; }
+#rangeRow { margin-top:5px; }
 #handSetup { border-bottom:1px solid #314858; margin-bottom:14px; }
 #sensorStatus { margin:7px 0; font-size:15px; color:#79e6d3; }
 #cameraLamp { position:fixed; z-index:8; top:0; right:0; width:24px; height:14px;
@@ -569,6 +570,13 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
             <option id="cameraOption" value="camera" disabled>Front camera</option>
           </select>
         </label>
+        <label id="rangeRow" hidden>Palm range
+          <select id="palmRange">
+            <option value="extended">Extended</option>
+            <option value="sensitive">Sensitive</option>
+            <option value="close">Close only</option>
+          </select>
+        </label>
         <div id="sensorStatus" role="status"></div>
         <p id="sensorHint"></p>
         <p id="cameraPrivacy" hidden>Front camera uses live video while Aatmn is open. Frames stay on this phone and are never saved. A green icon shows when the camera is in use.</p>
@@ -633,7 +641,7 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   }
 
   function hint() {
-    if (cameraOn()) return 'Palm close to lens · Hold 2.5 s for Back';
+    if (cameraOn()) return 'Palm range · '+rangeName()+' · Hold 2.5 s for Back';
     if (phone && byId('gesture').disabled) return 'Android reports no proximity sensor.';
     if (phone && !handsOn()) return 'Hand controls off · Enable in Desk settings';
     if (handsOn()) return 'Near the earpiece · Hold 2.5 s for Back';
@@ -1998,7 +2006,7 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     flight = {time:0,last:0,roll:-2,tricks:0,path:[],background:document.createElement('canvas')};
     byId('flight').hidden=false;
     byId('flight').style.opacity='0';
-    byId('pilotTip').textContent = cameraOn() ? 'Pass your palm close to the camera to roll' : phone && phone.hasProximity() ?
+    byId('pilotTip').textContent = cameraOn() ? 'Wave in front of the camera to roll' : phone && phone.hasProximity() ?
         'Click or wave near the earpiece to roll' : 'Click to barrel roll';
     sky.focus();
     resizeFlight();
@@ -2309,12 +2317,44 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   var holdChoose=1000, holdBack=2400;
   var pendingRelease=0, lastFallback=0, signalTimer=0;
   var scene=null;
+  var palmRange=byId('palmRange');
+  if (state.palmRange==='sensitive' || state.palmRange==='close') palmRange.value=state.palmRange;
   function handsOn() { return phone && byId('gesture').value!=='off' && !byId('gesture').disabled; }
   function cameraOn() { return handsOn() && byId('gesture').value==='camera'; }
+  function rangeName() { return palmRange.options[palmRange.selectedIndex].text; }
+  function rangeHint() {
+    return palmRange.value==='close' ? 'Bring your palm close enough to fill the view.' :
+      'Face your open palm toward the camera. Move closer until you see Palm.';
+  }
+  function setPalmRange(value) {
+    palmRange.value=value;
+    state.palmRange=value;
+    persist();
+    scene=null;
+    near=false;
+    resetHand();
+    if (!byId('cameraLamp').hidden) renderReading('Calibrating…','');
+    byId('sensorHint').textContent=rangeHint();
+    say(rangeName()+' · Keep the view clear for 2 seconds');
+  }
+  palmRange.onchange=function () { setPalmRange(this.value); };
 
-  // The Android bridge only supplies scene averages. Learn the uncovered view and
-  // look for a sudden loss of detail as a palm fills the lens. Freeze the reference
-  // during a hold, even if auto-exposure brightens the palm again.
+  // A partial palm changes less of the scene than a full cover. Require both a
+  // colour shift relative to the room and a change in texture or brightness.
+  // Keep the hold active at a weaker signal as exposure adjusts or fingers move.
+  function partialPalm(s,light,detail,color) {
+    if (palmRange.value==='close') return false;
+    var scale=palmRange.value==='sensitive' ? .68 : 1;
+    if (s.held) scale*=.65;
+    var texture=(s.detail-detail)/Math.max(60,s.detail);
+    var brightness=Math.abs(s.light-light)/Math.max(65,s.light);
+    var change=Math.max(Math.abs(texture)/.13,brightness/.10);
+    return (color>=5.5*scale && change>=scale) ||
+      (color>=3.5*scale && texture>=.31*scale);
+  }
+
+  // Learn the empty view from the four scene averages supplied by the APK.
+  // Freeze the reference during a hold, including the first candidate frame.
   function cameraSample(value) {
     if (!cameraOn() || document.hidden) return;
     var status={starting:'Starting…',retrying:'Retrying…',missing:'No camera',
@@ -2354,8 +2394,9 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     var color=Math.abs(f[3]-s.cr)+Math.abs(f[4]-s.cb);
     var dim=light<s.light*.58;
     var soft=detail<Math.max(45,s.detail*.5);
-    var blocked=soft && (dim || color>=15 || (s.detail>70 && detail<s.detail*.3));
-    var restored=light>Math.max(30,s.light*.57) &&
+    var full=soft && (dim || color>=15 || (s.detail>70 && detail<s.detail*.3));
+    var blocked=full || partialPalm(s,light,detail,color);
+    var restored=!blocked && light>Math.max(30,s.light*.57) &&
       (s.detail>60 ? detail>s.detail*.58 : color<12 || detail>60);
     // Two consecutive samples on each edge reject a flash or a dropped frame.
     s.hits=(s.held?restored:blocked)?s.hits+1:0;
@@ -2364,10 +2405,12 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
       s.hits=0;
     }
     if (s.held && t-s.held>3500) {
-      scene=null;
+      // Allow the user to withdraw slowly. Learning the hand as the background
+      // would make its removal look like a second gesture. Relearn a lasting change.
+      if (t-s.held>10000) scene=null;
       near=false;
       resetHand();
-      renderReading('Clear lens','issue');
+      renderReading('Move away','issue');
       return;
     }
     if (!s.held && !blocked) learn(.035);
@@ -2396,10 +2439,10 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     scene=null;
     near=false;
     byId('cameraLamp').hidden=true;
+    byId('rangeRow').hidden=!cameraOn();
     byId('waveLabel').textContent=cameraOn()?'Front camera':'Wave for controls';
     byId('waveStatus').textContent = 'Hold 1 s for modes' + (hasVoice && !cameraOn() ? ' · Voice available' : '');
-    byId('sensorHint').textContent=cameraOn() ?
-      'Leave the lens clear for 2 seconds. Pass your palm close to the camera for controls, or hold until “Release for modes” and lift away.' :
+    byId('sensorHint').textContent=cameraOn() ? rangeHint() :
       'With SONY upright, cover the small sensor just left of the front camera. On Home, look for Far → Near → Far. Wave for controls or hold 1 second for modes. Release to act.';
     if (cameraOn()) renderReading('Starting…','');
     resetHand();
@@ -2619,10 +2662,18 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     menu('Hand controls',items,hasVoice && !clipActive ?
       'Speak opens Android speech recognition. It may send audio online.' :
       clipActive ? 'Voice pauses during clipboard sharing.' : cameraOn() ?
-      'Pass your palm close to the front camera. Lift it fully between passes.' : 'Use the sensor beside the earpiece.');
+      'Wave in front of the camera. Move out of view between passes.' : 'Use the sensor beside the earpiece.');
+  }
+  function rangeMenu() {
+    var choices=Array.prototype.map.call(palmRange.options,function (option) {
+      return [option.text,function () { setPalmRange(option.value); }];
+    });
+    menu('Palm range',choices,'Current range · '+rangeName()+
+      '\nUse Sensitive for smaller movements or Close only to reduce accidental waves.',dockSettings);
   }
   function dockSettings() {
     var items=[];
+    if (cameraOn()) items.push(['Palm range',rangeMenu]);
     if (phone.checkUpdates) items.push(['Check now',function () { dockSettings(); phone.checkUpdates(); }]);
     items.push([byId('auto').checked?'Disable auto-open':'Enable auto-open',function () {
       byId('auto').click(); dockSettings();

@@ -17,6 +17,24 @@ public final class FrameMeterTest {
                 }
             }
             assert meter.measure(frame, w, h, 1000).equals("1000,110,160,128,128");
+            if (w == 320 && h == 240) {
+                // Occlude just 10 x 10 or 8 x 8 of 24 x 18 cells. Leave most of the view intact.
+                for (int span : new int[]{10, 8}) {
+                    byte[] partial = frame.clone();
+                    for (int y = 0; y < h; y++) {
+                        for (int x = 0; x < w; x++) {
+                            if (Math.abs(2 * (x * 24 / w) - 23) >= span ||
+                                    Math.abs(2 * (y * 18 / h) - 17) >= span) continue;
+                            partial[y * w + x] = 85;
+                            int vu = w * h + (y / 2) * w + (x & ~1);
+                            partial[vu] = (byte)145;
+                            partial[vu + 1] = 112;
+                        }
+                    }
+                    assert meter.measure(partial, w, h, 1050).equals(span == 10 ?
+                            "1050,104,129,131,124" : "1050,106,141,130,125");
+                }
+            }
             Arrays.fill(frame, 0, w * h, (byte)40);
             for (int i = w * h; i < frame.length; i += 2) {
                 frame[i] = (byte)145;

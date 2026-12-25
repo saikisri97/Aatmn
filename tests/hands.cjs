@@ -19,7 +19,7 @@ await p.addInitScript(()=>{
       send(r,v){if(r!==rev)return 409;text=v;rev++;return 200}
     };
     window.Xperia={
-      dashboardReady(){window.isReady=true;window.deskEvent('updates','check|Aatmn 2.3 · Dashboard 1|Up to date.')},
+      dashboardReady(){window.isReady=true;window.deskEvent('updates','check|Aatmn 2.3 · Dashboard 2|Up to date.')},
       checkUpdates(){window.checked=true;window.deskEvent('updates','install|Aatmn 2.2 · Dashboard 1|App update available. Android will ask you to confirm.')},
       installUpdate(){window.installRequested=true},
       selectScreen(s){ window.active=s; },
@@ -231,6 +231,39 @@ await frames(15,palm);await frames(4);assert.equal(await currentMode(),'kitchen'
 await frames(4,palm);await frames(4);await expectVisible('#handsMenu');
 await frames(27,palm);await frames(4);assert(!await p.isVisible('#handsMenu'));
 await frames(27,palm);await frames(4);assert.equal(await currentMode(),'companion');
+// Partial occlusions produced by FrameMeterTest. Brightness or motion alone
+// must not arm a gesture. A weaker signal during the hold must not re-select.
+const partial='104,129,131,124',smaller='106,141,130,125';
+const pass=async (n,signal=partial)=>{await frames(n,signal);await frames(4)};
+await pass(6,'90,132,128,128'); // exposure change
+await pass(6,'110,103,128,128'); // lower detail, same colour
+await pass(6,'110,160,134,124'); // colour shift alone
+await frames(35);await pass(1);await pass(6,smaller);
+await pass(62);assert.equal(await badge(),'Clear');
+await pickerClosed();assert(!await p.isVisible('#handsMenu'));
+await frames(20);await frames(6,partial);
+assert.equal(await badge(),'Palm');
+await frames(9,smaller);assert.equal(await badge(),'Palm');
+assert.equal(await p.textContent('#holdText'),'Release for modes');
+await frames(4);await expectVisible('#modePicker');assert.equal(await highlighted(),'Home');
+await pass(5);assert.equal(await highlighted(),'Kitchen');
+await pass(15);assert.equal(await currentMode(),'kitchen');
+await pass(27);assert.equal(await currentMode(),'companion');
+await pass(5);
+const settingsAt=(await names()).indexOf('Settings');
+assert(settingsAt>=0);
+for(let i=0;i<settingsAt;i++) await pass(5);
+await pass(15);assert.equal(await p.textContent('#handsKeys .picked'),'Palm range');
+await pass(15);assert.equal(await p.textContent('#handsKeys .picked'),'Extended');
+await pass(5);assert.equal(await p.textContent('#handsKeys .picked'),'Sensitive');
+await pass(15);assert.equal((await state()).palmRange,'sensitive');
+await boot();assert.equal(await p.inputValue('#palmRange'),'sensitive');
+await frames(22);await pass(15,smaller);await expectVisible('#modePicker');
+await pass(27,smaller);await pickerClosed();
+await p.click('#controls');await p.selectOption('#palmRange','close');await p.click('#close');
+await frames(22);await pass(15);await pickerClosed();assert(!await p.isVisible('#handsMenu'));
+await pass(15,palm);await expectVisible('#modePicker');await pass(27,palm);await pickerClosed();
+console.log('PASS partial palm, weaker mid-hold, exposure, colour, detail, hands-free range changes and close-only fallback');
 await camera('unavailable');assert.equal(await badge(),'Unavailable');
 assert(!await p.isVisible('#cameraLamp'));
 await setInput('off');await frames(20);await frames(15,palm);await frames(5);

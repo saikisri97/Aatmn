@@ -13,16 +13,24 @@ Aatmn is a dock app for the Sony Xperia Z Ultra C6802 running Android 5.1.1. It 
 
 1. If you're on Aatmn 2.2, use the setup mouse on Wi-Fi. Open the top-right sliders, choose **Check now → Install app update**, then confirm the update in Android. Version 2.3 adds the camera permission. You can also install the signed APK above over your current app.
 2. Open **Desk settings → Hand controls → Front camera**. Camera input is opt-in. The phone remembers the choice and ignores proximity for gestures. Sensor lab still shows the physical proximity reading.
-3. Keep the lens clear for two seconds in a lit room. Close settings. When **Clear** appears, hold your palm very close to the front lens so it fills the view. Watch for **Palm**, then **Release for modes**. Lift your hand completely.
+3. Leave Aatmn 2.3 idle on Home on Wi-Fi for the signed dashboard update. When **Palm range · Extended** appears, keep your hand out of view for two seconds in a lit room. With **Clear** showing, face an open palm toward the front camera. Try 10–15 cm away to start, then move nearer until you see **Palm**. Hold until **Release for modes** and move your hand out of view.
 4. For Kitchen, make one short pass lasting about half a second and lift away. Hold for the Kitchen cue and release. A 2.5–3 second hold takes you back.
 
 The green camera icon indicates camera use while Aatmn is in the foreground. The app processes preview frames in memory, sends just brightness, detail and colour averages to the local dashboard, and releases the camera when it leaves the foreground. It saves and uploads no images. Choose **Off** or **Proximity sensor** to stop camera input.
 
-This detects a close obstruction. Other objects or sudden lighting changes can trigger it. If **Clear** never changes, move your palm closer and make sure it fills the view. If you see **Too dark**, add room light and let the camera recalibrate. For **Unavailable**, close other camera apps and switch Hand controls off and back to Front camera. Camera use draws extra power. Check the charging trend in settings when testing on the dock.
+### Adjust palm range without a mouse
+
+Make a short pass to open controls. Choose **Settings → Palm range** with waves and holds. The same choices appear in Desk settings. The phone remembers the choice and recalibrates for two seconds after a change.
+
+- **Extended** is the default in Aatmn 2.3 Dashboard 2. Your palm can occupy part of the view.
+- **Sensitive** picks up smaller changes. Try this if **Clear** rarely changes to **Palm**. A close pass still works to enter the menus.
+- **Close only** keeps the original close-up gesture for busy surroundings.
+
+The camera measures changes in colour, detail and light across the whole view. It cannot measure distance or identify a hand. Other objects or abrupt lighting changes can trigger it. The useful range depends on your lighting and background. For **Too dark**, add room light. For **Unavailable**, close other camera apps and switch Hand controls off and back to Front camera. Camera use draws extra power. Check the charging trend in settings when testing on the dock.
 
 ## Switch modes with your hand
 
-When **Hold 1 s for modes** appears on Home or Desk, the switcher is ready. Close any open menus. From any mode, cover the selected sensor or camera until you see **Release for modes** and lift your hand. The carousel starts on the current mode.
+When **Hold 1 s for modes** appears on Home or Desk, the switcher is ready. Close any open menus. From any mode, raise a palm in front of the camera or cover the proximity sensor until you see **Release for modes** and move your hand away. The carousel starts on the current mode.
 
 1. Make a short pass to highlight the next mode. Uncover the sensor fully between passes.
 2. Hold for 1–2 seconds and release to enter the highlighted mode.
@@ -38,7 +46,7 @@ If it stays **Near**, check whether the case, dock or a screen protector covers 
 
 ## Use Aatmn without a mouse
 
-Once the camera reads **Clear** or proximity reads **Far**, pass a hand close to it. Each short pass advances the highlight. Cover it for about 1–2 seconds and release to choose. Hold for about 2.5–3 seconds and release to go back. Watch the release cue. Covers longer than 3.5 seconds are ignored. Menus close after 25 seconds of inactivity unless you are editing text.
+Once the camera reads **Clear** or proximity reads **Far**, pass a hand in front of it. Each short pass advances the highlight. Hold for about 1–2 seconds and release to choose. Hold for about 2.5–3 seconds and release to go back. Watch the release cue. Holds longer than 3.5 seconds are ignored. Menus close after 25 seconds of inactivity unless you are editing text.
 
 Try **Timer → 5 min focus** or **Launch Orbit**. The menu changes in Sensor lab and Clipboard to expose their controls. During Orbit a pass triggers a roll and the companion lands automatically.
 
