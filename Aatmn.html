@@ -292,6 +292,17 @@ main[data-view="lab"] footer,main[data-view="clipboard"] footer { display:none; 
 #cameraLamp { position:fixed; z-index:8; top:0; right:0; width:24px; height:14px;
   background:#99f5c2; color:#053e31; border-radius:0 0 7px 7px; pointer-events:none; }
 #cameraLamp svg { display:block; margin:1px auto; }
+#todayView { flex:1; min-height:0; overflow:auto; }
+.noticeClocks { display:flex; gap:5%; justify-content:space-between; margin:4vh 0 3vh; color:#e4e6ed; }
+.noticeClocks div { flex:1; }
+.noticeClocks small { display:block; letter-spacing:2px; color:#aab1c5; }
+.noticeClocks strong { display:block; font-size:clamp(54px,11vw,136px); line-height:1; font-weight:400; }
+#weatherStrip { color:#b6bdd2; font-size:14px; margin-bottom:12px; }
+body.bedtime main { opacity:.08; }
+body.bedtime { background:#000; }
+.todayCard { margin:8px 0; padding:24px; border:1px solid #406071; border-radius:18px; background:#102635; }
+.todayCard strong { display:block; font-size:clamp(24px,4vw,48px); overflow-wrap:anywhere; }
+.todayCard span { display:block; margin-top:12px; color:#94d7ff; }
 main.hands #form, main:not(.hands) #waveBar, main[data-view="lab"] #waveBar,
 main[data-view="clipboard"] #waveBar { display:none; }
 #waveBar { display:flex; align-items:center; min-height:54px; flex:none; background:#0e202d;
@@ -409,6 +420,7 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   <button class="brand" id="modes" aria-label="Switch mode" title="Switch mode"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>AATMN</button>
   <nav aria-label="Views">
     <button id="companionTab">Companion</button>
+    <button id="todayTab">Today</button>
     <button id="deskTab">Desk</button>
     <button id="labTab">Sensor lab</button>
     <button id="clipboardTab">Clipboard</button>
@@ -437,6 +449,17 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
       <button id="buddyTask">Set next step</button>
     </div>
   </div>
+</section>
+<section id="todayView" hidden>
+  <div class="noticeClocks">
+    <div><small>GERMANY</small><strong id="germanyClock">--:--</strong></div>
+    <div><small>INDIA</small><strong id="indiaClock">--:--</strong></div>
+  </div>
+  <div id="weatherStrip">Weather connection planned for Uppal · Nallagandla · Paramkudi</div>
+  <div class="sectionTitle"><h2>Schedule</h2><span id="todayDate"></span></div>
+  <p id="todayStatus">Reading calendars on this phone…</p>
+  <div id="todayCards"></div>
+  <p class="muted">Tasks shown here are Aatmn next steps. Google Tasks is not connected yet.</p>
 </section>
 <section id="lab" hidden>
   <div class="sectionTitle">
@@ -896,6 +919,37 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   }
 
   function tick() {
+    try {
+      var berlin=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',
+        hour12:false,timeZone:'Europe/Berlin'}).format(new Date()).split(':');
+      var hour=Number(berlin[0]), minute=Number(berlin[1]);
+      var sleeping=hour>=21 || hour<6 || hour===6 && minute<30;
+      if (document.body.classList.contains('bedtime')!==sleeping) {
+        document.body.classList.toggle('bedtime',sleeping);
+        if (phone && phone.setBedtime) phone.setBedtime(sleeping);
+      }
+    } catch(error) {}
+    if (mode==='today') {
+      try {
+        byId('germanyClock').textContent=new Intl.DateTimeFormat('en-GB',
+          {hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Europe/Berlin'}).format(new Date());
+        byId('indiaClock').textContent=new Intl.DateTimeFormat('en-GB',
+          {hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Kolkata'}).format(new Date());
+      } catch(error) {
+        byId('germanyClock').textContent=new Date().toLocaleTimeString().slice(0,5);
+        byId('indiaClock').textContent='--:--';
+      }
+    }
+    if (mode==='today' && Date.now()-todayRendered>30000) renderToday();
+    if (calendarData && calendarData.events) calendarData.events.forEach(function (event) {
+      if (event.allDay || !event.begin || reminded[event.begin+'|'+event.title]) return;
+      var left=event.begin-Date.now();
+      if (left>0 && left<=15*60000 && event.end>Date.now()) {
+        reminded[event.begin+'|'+event.title]=true;
+        if (phone) phone.pulse();
+        say((event.title||'Event')+' starts in '+Math.max(1,Math.ceil(left/60000))+' minutes.');
+      }
+    });
     if (state.endsAt && Date.now() >= state.endsAt) {
       var end = state.endsAt;
       if (state.kind === 'Focus') {
@@ -1128,6 +1182,20 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
       return;
     }
     if (type === 'sensors') return receiveSensors(value);
+    if (type === 'calendar') {
+      try { calendarData=JSON.parse(value); } catch(error) { calendarData={error:'Calendar unavailable'}; }
+      renderToday();
+      return;
+    }
+    if (type === 'weather') {
+      try {
+        var report=JSON.parse(value);
+        byId('weatherStrip').textContent=report.places.length ?
+          report.places.map(function (p) { return p.name+' '+Math.round(p.temperature)+'°C'; }).join('   ·   ') :
+          'Weather unavailable · Clock and calendar still work';
+      } catch(error) { byId('weatherStrip').textContent='Weather unavailable'; }
+      return;
+    }
     if (type === 'camera') return cameraSample(value);
     if (type === 'temperature') { batteryTemp = Number(value); return; }
     if (type === 'power') {
@@ -1248,7 +1316,8 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   var gaze = 0, tilt = 0, lookX = 0, lookY = 0;
   var reactionUntil = 0, reaction = '', darkSince = 0, near = false, previousKnock = 0;
   var lastFrame = 0, lastMessage = '';
-  var views = ['companion','desk','lab','clipboard'];
+  var views = ['companion','desk','lab','clipboard','today'];
+  var calendarData=null, todayIndex=0, todayRendered=0, reminded={};
 
   // A mode can reuse the companion view without resetting timers or opening a new activity.
   var modes = [
@@ -1258,7 +1327,8 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     {id:'health', name:'Health', detail:'Stretch breaks', color:'#ff9fbc'},
     {id:'night', name:'Night', detail:'Dim clock', color:'#c0b3ff'},
     {id:'lab', name:'Sensor lab', detail:'Live readings', color:'#b6f282'},
-    {id:'clipboard', name:'Clipboard', detail:'Share over Wi-Fi', color:'#ffda7c'}
+    {id:'clipboard', name:'Clipboard', detail:'Share over Wi-Fi', color:'#ffda7c'},
+    {id:'today', name:'Today', detail:'Calendar & next step', color:'#94d7ff'}
   ];
   var modeNames = modes.map(function(m) { return m.id; });
   var mode = 'companion', picker = null;
@@ -1373,7 +1443,7 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     byId('companionTab').textContent=screen==='companion' && mode!==screen ? modes[modeNames.indexOf(mode)].name : 'Companion';
     byId('launch').hidden=mode!=='companion';
     views.forEach(function (item) {
-      byId(item).hidden = item !== screen;
+      byId(item==='today'?'todayView':item).hidden = item !== screen;
       var tab = byId(item + 'Tab');
       if (item === screen) tab.setAttribute('aria-current', 'page');
       else tab.removeAttribute('aria-current');
@@ -1389,7 +1459,39 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
       resetLab();
       renderLab();
     }
+    if (name === 'today') {
+      todayIndex=0;
+      if (phone && phone.refreshCalendar) phone.refreshCalendar();
+      renderToday();
+    }
     resizeViews();
+  }
+
+  function renderToday() {
+    var box=byId('todayCards');
+    if (!box || mode!=='today') return;
+    todayRendered=Date.now();
+    byId('todayDate').textContent=new Date().toDateString();
+    box.textContent='';
+    var events=calendarData && calendarData.events || [];
+    var cards=events.filter(function (event) { return event.end>Date.now(); })
+      .map(function (event) {
+        return {title:event.title||'Untitled event', detail:event.allDay?'All day':
+          new Date(event.begin).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})};
+      });
+    if (state.step) cards.push({title:state.step, detail:'Aatmn next step'});
+    byId('todayStatus').textContent=calendarData && calendarData.error ? calendarData.error :
+      !calendarData ? 'Reading synced calendars…' :
+      events.length ? cards.length+' items ahead' :
+      'No synced calendar events. Sign in and enable Calendar sync in Android.';
+    if (!cards.length) return;
+    todayIndex=(todayIndex+cards.length)%cards.length;
+    var card=document.createElement('div');
+    card.className='todayCard';
+    var label=document.createElement('strong'), detail=document.createElement('span');
+    label.textContent=cards[todayIndex].title;
+    detail.textContent=cards[todayIndex].detail+' · '+(todayIndex+1)+' of '+cards.length;
+    card.appendChild(label);card.appendChild(detail);box.appendChild(card);
   }
 
   function react(mood, seconds) {
@@ -2569,6 +2671,11 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     if (!handsOn() || flight || listening || document.hidden || Date.now()<ignoreCoverUntil ||
         !(ms>=100 && ms<=3500)) return;
     delayUpdate();
+    if (screen==='today' && !picker && !handMenu && !panel) {
+      if (ms>=holdBack) { switchTo('companion'); return; }
+      if (ms<holdChoose) { todayIndex++; renderToday(); return; }
+      openHands(); return;
+    }
     if (picker) {
       if (ms>=holdBack) closePicker();
       else if (ms>=holdChoose) chooseMode();
@@ -2644,7 +2751,11 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
   function openHands() {
     var items=[];
     if (hasVoice && !clipActive) items.push(['Speak',voiceCommand]);
-    if (screen==='lab') {
+    if (screen==='today') {
+      items.push(['Next card',function () { todayIndex++; renderToday(); }],
+        ['Previous card',function () { todayIndex--; renderToday(); }],
+        ['Refresh calendar',function () { if (phone && phone.refreshCalendar) phone.refreshCalendar(); }]);
+    } else if (screen==='lab') {
       items.push(['Next sensor',push('channel'+((selected+1)%channels.length))],
         [frozen?'Go live':'Freeze',push('freeze')],['Reset graph',push('resetPlot')]);
     } else if (screen==='clipboard') {
@@ -2655,6 +2766,7 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
       items.push(['Notebook',notebook],['Next step',stepMenu]);
     }
     if (mode!=='companion') items.push(['Companion',view('companion')]);
+    if (mode!=='today') items.push(['Today',view('today')]);
     if (screen!=='desk') items.push(['Desk',view('desk')]);
     if (screen!=='lab') items.push(['Sensor lab',view('lab')]);
     if (screen!=='clipboard') items.push(['Clipboard',view('clipboard')]);
@@ -2856,7 +2968,7 @@ main[data-mode="health"] #buddyFocus { background:#ffadc8; color:#30102a; }
     };
   });
   setupDock();
-  switchTo(state.endsAt || state.paused ? 'desk' : 'companion');
+  switchTo('today');
 
   window.onresize = resizeViews;
   input.onfocus = function () { document.body.className = 'typing'; };

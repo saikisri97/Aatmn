@@ -9,6 +9,16 @@ Aatmn is a dock app for the Sony Xperia Z Ultra C6802 running Android 5.1.1. It 
 3. Choose **Update** if Jarvis Desk or Jarvis OS is already installed. Aatmn uses the same package and signing certificate. Uninstalling clears saved data. Browser notes live in separate storage.
 4. Launch Aatmn once on Wi-Fi. The app defaults to proximity controls where available and opens when connected to power. Any charger can trigger it. It also requests a launch after reboot on external power. You may need to unlock the phone first. The top-right sliders let you change these defaults.
 
+## Today and synced calendars
+
+The noticeboard opens first in Aatmn 2.4. It has large Germany and India clocks and a compact weather strip for Uppal, Nallagandla and Paramkudi. The clocks work offline. Weather needs Wi-Fi and may be unavailable on older Android TLS.
+
+At 21:00 Germany time the app darkens and stops requesting an always-on screen. It brightens at 06:30 if Android has kept the app running. A locked phone may require waking manually. This does not control charging or enforce an 80% battery limit.
+
+Aatmn 2.4 adds Today to the mode carousel. Sign in to your Google account in Android and enable Calendar sync on the Xperia. Today reads the phone's synced calendars and shows upcoming events. A short palm pass advances to the next card. Hold to open controls, or hold longer to return Home. Aatmn vibrates once when a timed event is within 15 minutes while the app is open.
+
+Today also shows your Aatmn next step as a separate card. Google Tasks and Google Home controls are not connected in this release. Calendar details stay on the phone and are read from Android's Calendar provider.
+
 ## Use the front camera if proximity stays Near
 
 1. If you're on Aatmn 2.2, use the setup mouse on Wi-Fi. Open the top-right sliders, choose **Check now → Install app update**, then confirm the update in Android. Version 2.3 adds the camera permission. You can also install the signed APK above over your current app.

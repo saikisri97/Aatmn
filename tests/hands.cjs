@@ -19,9 +19,10 @@ await p.addInitScript(()=>{
       send(r,v){if(r!==rev)return 409;text=v;rev++;return 200}
     };
     window.Xperia={
-      dashboardReady(){window.isReady=true;window.deskEvent('updates','check|Aatmn 2.3 · Dashboard 2|Up to date.')},
+      dashboardReady(){window.isReady=true;window.deskEvent('updates','check|Aatmn 2.4 · Dashboard 1|Up to date.')},
       checkUpdates(){window.checked=true;window.deskEvent('updates','install|Aatmn 2.2 · Dashboard 1|App update available. Android will ask you to confirm.')},
       installUpdate(){window.installRequested=true},
+      refreshCalendar(){window.calendarRefreshes=(window.calendarRefreshes||0)+1},
       selectScreen(s){ window.active=s; },
       readState(){return localStorage.getItem('mock')||JSON.stringify({notes:['Test note'],endsAt:0,orbit03:true})},
       saveState(data){localStorage.setItem('mock',data);return true},
@@ -68,6 +69,24 @@ const pick=async label=>{
  await hold();
 };
 await boot();await p.waitForTimeout(300);
+assert.equal(await p.getAttribute('main','data-mode'),'today');
+assert.match(await p.textContent('#germanyClock'),/^\d\d:\d\d$/);
+assert.match(await p.textContent('#indiaClock'),/^\d\d:\d\d$/);
+await p.evaluate(()=>{
+  const now=Date.now();
+  deskEvent('calendar',JSON.stringify({events:[
+    {title:'Planning',begin:now+8*60000,end:now+38*60000,allDay:false},
+    {title:'Review',begin:now+60*60000,end:now+90*60000,allDay:false}
+  ]}));
+});
+await p.click('#todayTab');
+assert.equal(await p.textContent('.todayCard strong'),'Planning');
+await p.evaluate(()=>deskEvent('cover','350'));
+assert.equal(await p.textContent('.todayCard strong'),'Review');
+await p.evaluate(()=>deskEvent('cover','350'));
+assert.equal(await p.textContent('.todayCard strong'),'Planning');
+await p.evaluate(()=>deskEvent('cover','2800'));
+assert.equal(await p.getAttribute('main','data-mode'),'companion');
 assert((await state()).dockReady);assert.deepEqual((await state()).notes,['Test note']);
 assert(await p.evaluate(()=>Xperia.gestures()&&Xperia.openOnPower()&&isReady));
 await expectVisible('#waveBar');
@@ -122,14 +141,14 @@ assert.equal(await currentMode(),'kitchen');
 await wave();await pick('Timer');await pick('5 min cooking');
 const ends=(await state()).endsAt;assert(ends>0);
 const circuit=[['Desk','desk'],['Health','health'],['Night','night'],['Sensor lab','lab'],
-  ['Clipboard','clipboard'],['Home','companion']];
+  ['Clipboard','clipboard'],['Today','today']];
 for(const [title,mode] of circuit){
  await hold();await wave();assert.equal(await highlighted(),title);
  await hold();await pickerClosed();assert.equal(await currentMode(),mode);assert.equal((await state()).endsAt,ends);
 }
-await wave();await pick('Timer');await pick('End timer');await pick('Confirm');
+await back();await wave();await pick('Timer');await pick('End timer');await pick('Confirm');
 await hold();
-for(let i=0;i<7;i++)await wave();
+for(let i=0;i<8;i++)await wave();
 assert.equal(await highlighted(),'Home');
 assert(await p.evaluate(()=>window.closeDeskPanel()));await pickerClosed();
 await wave();assert(!(await names()).includes('Speak'));
@@ -157,6 +176,7 @@ await wave();await pick('Launch Orbit');await expectVisible('#flight');await wav
 await wave();await pick('Launch Orbit');await hold();await expectVisible('#modePicker');
 assert(!await p.isVisible('#flight'));await back();await pickerClosed();
 await boot('#voice');
+await p.click('#companionTab');
 const say=async words=>{await p.evaluate(v=>window.phrase=v,words);await wave();await pick('Speak');};
 await say('Kitchen mode');assert.equal(await currentMode(),'kitchen');
 await say('Switch to Health');assert.equal(await currentMode(),'health');
@@ -198,6 +218,7 @@ const setInput=async input=>{
 await setInput('camera');
 assert(await p.evaluate(()=>Xperia.cameraGestures()&&!Xperia.gestures()));
 await boot();
+await p.click('#companionTab');
 assert.equal(await p.inputValue('#gesture'),'camera');
 const camera=async text=>p.evaluate(v=>deskEvent('camera',v),text);
 const scene='110,160,128,128',palm='40,0,145,112',brightPalm='131,12,149,109',dark='20,5,128,128';
@@ -257,7 +278,7 @@ await pass(15);assert.equal(await p.textContent('#handsKeys .picked'),'Palm rang
 await pass(15);assert.equal(await p.textContent('#handsKeys .picked'),'Extended');
 await pass(5);assert.equal(await p.textContent('#handsKeys .picked'),'Sensitive');
 await pass(15);assert.equal((await state()).palmRange,'sensitive');
-await boot();assert.equal(await p.inputValue('#palmRange'),'sensitive');
+await boot();await p.click('#companionTab');assert.equal(await p.inputValue('#palmRange'),'sensitive');
 await frames(22);await pass(15,smaller);await expectVisible('#modePicker');
 await pass(27,smaller);await pickerClosed();
 await p.click('#controls');await p.selectOption('#palmRange','close');await p.click('#close');

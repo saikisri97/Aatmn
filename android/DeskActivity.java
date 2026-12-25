@@ -31,10 +31,13 @@ public final class DeskActivity extends Activity {
     private WebView page;
     private DeskSensors sensors;
     private GestureCamera camera;
+    private DeskCalendar calendar;
+    private DeskWeather weather;
     private WirelessClipboard exchange;
     private DeskUpdates updates;
     private String screen = "desk";
     private boolean ready, resumed;
+    private boolean bedtime;
     private String pendingVoice;
 
     @Override public void onCreate(Bundle state) {
@@ -42,6 +45,8 @@ public final class DeskActivity extends Activity {
         settings = getSharedPreferences(PowerReceiver.SETTINGS, MODE_PRIVATE);
         sensors = new DeskSensors(this, (SensorManager) getSystemService(SENSOR_SERVICE));
         camera = new GestureCamera(this);
+        calendar = new DeskCalendar(this);
+        weather = new DeskWeather(this);
         exchange = new WirelessClipboard(getApplicationContext());
         page = new WebView(this);
         page.setBackgroundColor(0xff081119);
@@ -89,7 +94,7 @@ public final class DeskActivity extends Activity {
     private void reportBattery(Intent event) {
         if (event == null) return;
         boolean plugged = event.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
-        page.setKeepScreenOn(plugged);
+        page.setKeepScreenOn(plugged && !bedtime);
         int level = event.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
         int scale = event.getIntExtra(BatteryManager.EXTRA_SCALE, 0);
         int status = event.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
@@ -108,6 +113,8 @@ public final class DeskActivity extends Activity {
         exchange.setForeground(true);
         page.onResume();
         updates.resume();
+        calendar.foreground(true);
+        weather.foreground(true);
         updateCamera();
         registerReceiver(battery, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         updateSensor();
@@ -115,6 +122,8 @@ public final class DeskActivity extends Activity {
 
     @Override protected void onPause() {
         resumed = false;
+        calendar.foreground(false);
+        weather.foreground(false);
         camera.enable(false);
         updates.pause();
         exchange.setForeground(false);
@@ -127,6 +136,8 @@ public final class DeskActivity extends Activity {
     @Override protected void onDestroy() {
         ready = false;
         camera.close();
+        calendar.close();
+        weather.close();
         updates.close();
         page.removeJavascriptInterface("Xperia");
         page.removeJavascriptInterface("Exchange");
@@ -185,12 +196,26 @@ public final class DeskActivity extends Activity {
                 updateCamera();
                 page.clearHistory();
                 updates.loaded();
+                calendar.foreground(resumed);
+                weather.foreground(resumed);
                 deliverSpeech();
                 reportBattery(registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
+                calendar.refresh();
             });
         }
         @JavascriptInterface public void checkUpdates() {
             runOnUiThread(() -> updates.check(true));
+        }
+        @JavascriptInterface public void refreshCalendar() {
+            calendar.refresh();
+        }
+        @JavascriptInterface public void refreshWeather() { weather.refresh(); }
+        @JavascriptInterface public void setBedtime(boolean sleeping) {
+            runOnUiThread(() -> {
+                bedtime = sleeping;
+                Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                reportBattery(battery);
+            });
         }
         @JavascriptInterface public void installUpdate() {
             runOnUiThread(() -> updates.install());
