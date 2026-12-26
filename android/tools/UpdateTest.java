@@ -56,13 +56,14 @@ public final class UpdateTest {
             try (InputStream root = Files.newInputStream(Path.of("android/isrgrootx1.pem"))) {
                 source = new UpdateSource(root);
             }
+            String head = source.resolveMain(true);
             byte[] live = source.fetch(false, true);
             UpdateBundle candidate = UpdateBundle.verify(live, key);
             assert Arrays.equals(live, bytes) : "GitHub has a different release";
             assert candidate.matchesApk(source.fetch(true, true)) : "GitHub APK differs";
             byte[] followUp = source.fetch(false, false);
             if (followUp != null) UpdateBundle.verify(followUp, key);
-            System.out.println("Verified GitHub dashboard " + candidate.revision + " and APK over TLS 1.2. " +
+            System.out.println("Verified GitHub main commit " + head + ", dashboard " + candidate.revision + " and APK over TLS 1.2. " +
                 (followUp == null ? "ETag returned 304." : "Follow-up download signed."));
         }
     }
