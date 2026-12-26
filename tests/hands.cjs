@@ -140,12 +140,14 @@ for (const [label,phrase] of [
     await p.evaluate(()=>advance(10000));
 }
 await p.setViewportSize({width:640,height:360});
-assert(await p.evaluate(()=>{
+const lessonLayout=await p.evaluate(()=>{
     const lesson=document.querySelector('.germanLesson').getBoundingClientRect();
     const germany=document.getElementById('germanWeather').getBoundingClientRect();
     const india=document.getElementById('weatherStrip').getBoundingClientRect();
-    return lesson.top>=Math.max(germany.bottom,india.bottom) && lesson.bottom<=innerHeight;
-}),'Lesson should sit below the weather and fit the Xperia landscape screen');
+    return {top:lesson.top,bottom:lesson.bottom,weatherBottom:Math.max(germany.bottom,india.bottom),height:innerHeight};
+});
+assert(lessonLayout.top>=lessonLayout.weatherBottom && lessonLayout.bottom<=lessonLayout.height,
+    'Lesson should fit below the weather: '+JSON.stringify(lessonLayout));
 await p.setViewportSize({width:912,height:516});
 for (const [word,description,steps,showTenses] of [
     ['einkaufen','to shop · verb',[
@@ -198,9 +200,9 @@ const order=await p.evaluate(()=>{
   const left=document.querySelector('.germanClock').getBoundingClientRect();
   const centre=document.querySelector('.boardAgenda').getBoundingClientRect();
   const right=document.querySelector('.indianClock').getBoundingClientRect();
-  return left.right<=centre.left && centre.right<=right.left;
+  return left.bottom<=right.top && left.right<=centre.left && right.right<=centre.left;
 });
-assert(order,'Germany, schedule and India should be side by side');
+assert(order,'Germany should be above India, with the schedule to their right');
 await p.evaluate(()=>deskEvent('calendar',JSON.stringify({events:[],calendars:0,googleCalendars:0,googleSyncAvailable:false})));
 assert.match(await p.textContent('#calendarConnection'),/sync is not installed/);
 await p.evaluate(()=>deskEvent('calendar',JSON.stringify({events:[],calendars:0,googleCalendars:0,googleSyncAvailable:true})));
