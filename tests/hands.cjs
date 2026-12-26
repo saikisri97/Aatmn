@@ -114,7 +114,7 @@ assert.equal(await p.textContent('#dailyExample'),'Ich zeige dir ein Beispiel.')
 assert.match(await p.textContent('#dailyWhy'),/^Case practice/);
 assert.match(await p.textContent('#dailyWhy'),/die Beispiele → den Beispielen/);
 await p.evaluate(()=>{
-    advance(900000-Date.now()%900000+20000);
+    advance(900000-Date.now()%900000+30000);
     const firstSlot=Math.floor(Date.now()/900000);
     const cards=Array.from({length:288},()=>[
       'das Beispiel','example · neuter noun','Ich brauche ein Beispiel.','I need an example.','Beispiel'
@@ -127,7 +127,7 @@ assert.equal(await p.textContent('#dailyForm'),'Perfekt');
 assert.equal(await p.textContent('#dailyExample'),'Ich habe ein Beispiel gebraucht.');
 await expectVisible('#tenseForms');
 await p.evaluate(()=>{
-    advance(900000-Date.now()%900000+20000);
+    advance(900000-Date.now()%900000+30000);
     const firstSlot=Math.floor(Date.now()/900000);
     const cards=Array.from({length:288},()=>[
       'der Clou','the trick · masculine noun','Jetzt kommt der Clou.','Here’s the trick.','Clou'
@@ -136,7 +136,7 @@ await p.evaluate(()=>{
 });
 assert.equal(await p.textContent('#dailyForm'),'Perfekt');
 assert.equal(await p.textContent('#dailyExample'),'Ich habe den Clou erst am Ende verstanden.');
-await p.evaluate(()=>advance(50000));
+await p.evaluate(()=>advance(40000));
 for (const [label,phrase] of [
     ['Nominativ','der Clou'],['Akkusativ','den Clou'],['Dativ','dem Clou'],['Genitiv','des Clous']
 ]) {
@@ -154,6 +154,23 @@ const lessonLayout=await p.evaluate(()=>{
 assert(lessonLayout.top>=lessonLayout.clockBottom && lessonLayout.bottom<=lessonLayout.height,
     'Lesson should fit below both clocks: '+JSON.stringify(lessonLayout));
 await p.setViewportSize({width:912,height:516});
+const verbLesson=require('../scripts/german-lessons.json').find(lesson=>lesson[0]==='einkaufen');
+await p.evaluate(([word,description,steps])=>{
+    advance(900000-Date.now()%900000);
+    const firstSlot=Math.floor(Date.now()/900000);
+    const cards=Array.from({length:288},()=>[word,description,steps[0][1],steps[0][2],word]);
+    deskEvent('vocabulary',JSON.stringify({quarter:{firstSlot,cards,steps:{[word]:steps}}}));
+},verbLesson);
+const expectedTenses=['Plusquamperfekt','Präteritum','Perfekt','Präsens','Futur I','Futur II'];
+assert.deepEqual(await p.locator('#tenseForms span').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-form'))),
+  expectedTenses);
+for (const tense of expectedTenses.concat(expectedTenses[0])) {
+    await p.waitForFunction(tense=>document.getElementById('dailyForm').textContent===tense,tense);
+    const step=verbLesson[2].find(step=>step[0]===tense);
+    assert.equal(await p.textContent('#dailyExample'),step[1]);
+    assert.equal(await p.textContent('#dailyWhy'),step[3]);
+    await p.evaluate(()=>advance(10000));
+}
 for (const [word,description,steps,showTenses] of [
     ['einkaufen','to shop · verb',[
       ['Präsens','Ich kaufe heute ein.','I’m shopping today.','Ein goes at the end.'],

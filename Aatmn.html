@@ -614,8 +614,8 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
       <progress class="wordCountdown" id="wordCountdown" max="900" value="900" aria-label="Seconds until the next German word"></progress>
         <div class="formMatrix" id="formMatrix" aria-label="German tense and case practice">
           <div class="otherForms" id="tenseForms" hidden>
-            <span data-form="Präteritum">Prät.</span><span data-form="Perfekt">Perf.</span>
-            <span data-form="Plusquamperfekt">Plusq.</span><span data-form="Präsens">Präs.</span>
+            <span data-form="Plusquamperfekt">Plusq.</span><span data-form="Präteritum">Prät.</span>
+            <span data-form="Perfekt">Perf.</span><span data-form="Präsens">Präs.</span>
             <span data-form="Futur I">Fut. I</span><span data-form="Futur II">Fut. II</span>
           </div>
         <div class="otherForms" id="caseMatrix">
@@ -1245,7 +1245,7 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
   }
   var germanWordMillis=15*60*1000;
   var germanFormMillis=10*1000;
-  var tenseOrder=['Präteritum','Perfekt','Plusquamperfekt','Präsens','Futur I','Futur II'];
+  var tenseOrder=['Plusquamperfekt','Präteritum','Perfekt','Präsens','Futur I','Futur II'];
   function orderTenseCards(cards) {
     var tenses=tenseOrder.map(function(title) {
       return cards.filter(function(card) { return card[0]===title; })[0];
