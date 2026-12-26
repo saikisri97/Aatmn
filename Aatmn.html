@@ -579,6 +579,7 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
         <p id="dailyForm" lang="de"></p>
         <p id="dailyExample" lang="de"></p>
         <p id="dailyTranslation"></p>
+        <progress class="wordCountdown" id="formCountdown" max="10" value="10" aria-label="Seconds until the next German form"></progress>
       </section>
     </div>
   </div>
@@ -1112,6 +1113,7 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     ['Konjunktiv II', 'Ich würde das Wort % verwenden.', 'I would use the word %.']
   ];
   var germanWordMillis=15*60*1000;
+  var germanFormMillis=10*1000;
   var germanWordSlot, germanFormIndex, vocabulary=null, nextVocabularyCheck=0;
   function readVocabulary(payload) {
     try {
@@ -1141,7 +1143,8 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     var slot=Math.floor(now.getTime()/germanWordMillis);
     var elapsed=now.getTime()-slot*germanWordMillis;
     byId('wordCountdown').value=Math.ceil((germanWordMillis-elapsed)/1000);
-    var formIndex=Math.floor(elapsed/15000)%(germanExampleForms.length+1);
+    var formIndex=Math.floor(elapsed/germanFormMillis)%(germanExampleForms.length+1);
+    byId('formCountdown').value=Math.ceil((germanFormMillis-elapsed%germanFormMillis)/1000);
     if (slot===germanWordSlot && formIndex===germanFormIndex) return;
     var cards=vocabulary ? vocabulary.cards : germanWords;
     var offset=slot-(vocabulary ? vocabulary.firstSlot : 0);
