@@ -305,10 +305,11 @@ main[data-mode="today"] { padding:2vh 3%; min-height:0; background:#15131a; back
 .boardTop button { font-size:12px; letter-spacing:0; }
 .boardBody { display:flex; position:relative; flex:1; min-height:174px; padding:1vh 0; }
 .boardBody .noticeClocks { width:34%; flex:none; align-items:flex-start; margin:0; padding:0; position:relative; z-index:1; }
-.boardBody .noticeClocks>div { display:flex; align-items:center; border:0; background:none; padding:3px 0; }
-.boardBody .germanClock { flex-direction:row-reverse; }
-.clockReadout { flex:0 0 56%; min-width:0; text-align:center; }
-.sideWeather { flex:1; min-width:0; text-align:left; overflow-wrap:break-word; }
+.boardBody .noticeClocks>div { display:flex; position:relative; justify-content:center; align-items:center; border:0; background:none; padding:3px 0; }
+.clockReadout { flex:0 0 48%; min-width:0; text-align:center; }
+.sideWeather { position:absolute; width:32%; top:50%; transform:translateY(-50%); text-align:left; overflow-wrap:break-word; }
+.germanClock .sideWeather { left:-6%; }
+.indianClock .sideWeather { right:-6%; }
 .agendaFrame { flex:1; min-width:0; min-height:0; display:flex; position:relative; }
 .boardAgenda { flex:1; min-width:0; position:relative; padding:0 6%; margin:0; overflow:auto; }
 .natarajaMark { position:absolute; pointer-events:none; width:100%; max-width:42vh; left:50%; top:50%; transform:translate(-50%,-50%); }

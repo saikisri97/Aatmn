@@ -207,6 +207,10 @@ await p.reload();
 assert(await p.evaluate(()=>document.body.classList.contains('light')));
 await p.click('#themeToggle');
 assert(!await p.evaluate(()=>document.body.classList.contains('light')));
+const initialClockCenters=await p.locator('.verticalTime').evaluateAll(clocks=>clocks.map(clock=>{
+    const rect=clock.getBoundingClientRect();
+    return rect.left+rect.width/2;
+}));
 await p.evaluate(()=>deskEvent('weather',JSON.stringify({checked:Date.now(),places:[
   {name:'Uppal',temperature:28,code:0,local:false},
   {name:'Nallagandla',temperature:27,code:2,local:false},
@@ -214,6 +218,15 @@ await p.evaluate(()=>deskEvent('weather',JSON.stringify({checked:Date.now(),plac
   {name:'Current area',temperature:6,code:3,local:true}
 ]})));
 assert.match(await p.textContent('#germanWeather'),/6°C/);
+assert.deepEqual(await p.locator('.verticalTime').evaluateAll(clocks=>clocks.map(clock=>{
+    const rect=clock.getBoundingClientRect();
+    const column=clock.parentNode.parentNode.getBoundingClientRect();
+    assertCenter(rect.left+rect.width/2,column.left+column.width/2);
+    return rect.left+rect.width/2;
+    function assertCenter(actual,expected) {
+      if (Math.abs(actual-expected)>1) throw Error('Clock is off center');
+    }
+})),initialClockCenters);
 assert.deepEqual(await p.locator('#weatherStrip .weatherName').allTextContents(),['Uppal','Nallagandla','Paramkudi']);
 assert.deepEqual(await p.locator('#weatherStrip .weatherTemp').allTextContents(),['28°C','27°C','29°C']);
 assert.match(await p.textContent('#weatherDiagnostics'),/Uppal · 28°C · Clear/);
