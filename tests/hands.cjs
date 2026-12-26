@@ -100,12 +100,25 @@ await p.evaluate(()=>advance(5000));
 await p.waitForFunction(()=>document.getElementById('dailyForm').textContent==='Akkusativ');
 assert.equal(await p.getAttribute('#formMatrix [aria-current="true"]','data-form'),'Akkusativ');
 assert.equal(await p.textContent('#dailyWord'),'das Beispiel 2');
-assert.equal(await p.textContent('#dailyExample'),'Ich zeige dir ein Beispiel.');
+assert.equal(await p.textContent('#dailyExample'),'für das Beispiel');
 assert.equal(await p.locator('#wordCountdown').evaluate(el=>el.value),880);
 await p.evaluate(()=>advance(50000));
 await p.waitForFunction(()=>document.getElementById('dailyForm').textContent==='Dativ');
-assert.equal(await p.textContent('#dailyExample'),'Ich zeige dir ein Beispiel.');
+assert.equal(await p.textContent('#dailyExample'),'mit den Beispielen');
 assert.match(await p.textContent('#dailyWhy'),/die Beispiele → den Beispielen/);
+await p.evaluate(()=>{
+    advance(900000-Date.now()%900000+30000);
+    const firstSlot=Math.floor(Date.now()/900000);
+    const cards=Array.from({length:288},()=>[
+      'das Beispiel','example · neuter noun','Ich brauche ein Beispiel.','I need an example.','Beispiel'
+    ]);
+    const cases={Beispiel:['Beispiel','Beispiel','Beispiel','Beispiels',
+      'Beispiele','Beispiele','Beispielen','Beispiele']};
+    deskEvent('vocabulary',JSON.stringify({quarter:{firstSlot,cards,cases}}));
+});
+assert.equal(await p.textContent('#dailyForm'),'Perfekt');
+assert.equal(await p.textContent('#dailyExample'),'Ich habe ein Beispiel gebraucht.');
+await expectVisible('#tenseForms');
 await p.evaluate(()=>{
     advance(900000-Date.now()%900000+30000);
     const firstSlot=Math.floor(Date.now()/900000);

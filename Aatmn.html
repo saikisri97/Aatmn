@@ -591,7 +591,12 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
       <p id="dailyGrammar"></p>
       <p id="dailySource" hidden></p>
       <progress class="wordCountdown" id="wordCountdown" max="900" value="900" aria-label="Seconds until the next German word"></progress>
-      <div class="formMatrix" id="formMatrix" aria-label="German case practice">
+        <div class="formMatrix" id="formMatrix" aria-label="German tense and case practice">
+          <div class="otherForms" id="tenseForms" hidden>
+            <span data-form="Präsens">Präs.</span><span data-form="Präteritum">Prät.</span>
+            <span data-form="Perfekt">Perf.</span><span data-form="Plusquamperfekt">Plusq.</span>
+            <span data-form="Futur I">Fut. I</span><span data-form="Futur II">Fut. II</span>
+          </div>
         <div class="otherForms" id="caseMatrix">
           <span data-form="Wort im Kontext">Context</span>
           <span data-form="Nominativ">Nom.</span><span data-form="Akkusativ">Akk.</span>
@@ -1151,6 +1156,44 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     ['Wegen des Clous am Ende lohnt sich der Film.','The twist at the end makes the film worth watching.']
   ];
 
+  // Only rewrite a verified first-person verb followed by the entry's exact object phrase.
+  var practiceVerbs={
+    brauche:['brauchen','brauchte','gebraucht','need','needed'],
+    kaufe:['kaufen','kaufte','gekauft','buy','bought'],
+    suche:['suchen','suchte','gesucht','look for','looked for'],
+    finde:['finden','fand','gefunden','find','found'],
+    habe:['haben','hatte','gehabt','have','had'],
+    sehe:['sehen','sah','gesehen','see','seen'],
+    nehme:['nehmen','nahm','genommen','take','taken'],
+    lese:['lesen','las','gelesen','read','read'],
+    schreibe:['schreiben','schrieb','geschrieben','write','wrote'],
+    bezahle:['bezahlen','bezahlte','bezahlt','pay','paid'],
+    bestelle:['bestellen','bestellte','bestellt','order','ordered'],
+    öffne:['öffnen','öffnete','geöffnet','open','opened'],
+    verstehe:['verstehen','verstand','verstanden','understand','understood'],
+    esse:['essen','aß','gegessen','eat','eaten','ate'],
+    trinke:['trinken','trank','getrunken','drink','drunk','drank']
+  };
+  function contextualTenses(entry, articles, cases) {
+    var match=/^Ich ([^ ]+) (.+)\.$/.exec(entry[2]);
+    var verb=match && practiceVerbs[match[1]];
+    if (!Array.isArray(verb)) return [];
+    var indefinite=articles[0]==='der' ? 'einen' : (articles[0]==='die' ? 'eine' : 'ein');
+    var object=match[2];
+    if ([articles[1]+' '+cases[1],indefinite+' '+cases[1],'die '+cases[5],cases[5]].indexOf(object)<0) return [];
+    var prefix='I '+verb[3]+' ';
+    if (entry[3].indexOf(prefix)!==0 || !/^[^.!?;,]+\.$/.test(entry[3])) return [];
+    var englishObject=entry[3].slice(prefix.length);
+    return [
+      ['Präsens',entry[2],entry[3],'The conjugated verb comes after ich.'],
+      ['Präteritum','Ich '+verb[1]+' '+object+'.','I '+(verb[5]||verb[4])+' '+englishObject,match[1]+' → '+verb[1]+'.'],
+      ['Perfekt','Ich habe '+object+' '+verb[2]+'.','I have '+verb[4]+' '+englishObject,'Habe + '+verb[2]+'.'],
+      ['Plusquamperfekt','Ich hatte '+object+' '+verb[2]+'.','I had '+verb[4]+' '+englishObject,'Hatte + '+verb[2]+' marks an earlier past action.'],
+      ['Futur I','Ich werde '+object+' '+verb[0]+'.','I will '+verb[3]+' '+englishObject,'Werde + '+verb[0]+'.'],
+      ['Futur II','Ich werde '+object+' '+verb[2]+' haben.','I will have '+verb[4]+' '+englishObject,'Werde + participle + haben shows future completion.']
+    ];
+  }
+
   function nounLessons(entry, cases) {
     var example=entry[2], translation=entry[3];
     var grammar=entry[1].split(' · ')[1];
@@ -1166,13 +1209,15 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
         !cases.every(function (form) { return typeof form==='string' && form.length>0 && form.length<=30; })) {
       return lessons;
     }
+    if (!isClou) lessons=lessons.concat(contextualTenses(entry,articles,cases));
     [articles,pluralArticles].forEach(function (set, number) {
       var phrases=set.map(function (article, i) { return article+' '+cases[number*4+i]; });
       caseNames.forEach(function (name, i) {
         var change=phrases[0]===phrases[i] ? phrases[i] : phrases[0]+' → '+phrases[i];
         var caseExample=isClou && !number ? clouCaseExamples[i] : null;
         var use=caseExample && i===3 ? 'Wegen takes the genitive in standard German.' : caseUses[i];
-        lessons.push([name,caseExample ? caseExample[0] : example,caseExample ? caseExample[1] : translation,
+        var casePhrase=['', 'für ', 'mit ', 'wegen '][i]+phrases[i];
+        lessons.push([name,caseExample ? caseExample[0] : casePhrase,caseExample ? caseExample[1] : '',
           (caseExample ? '' : 'Form practice · ')+(number ? 'Plural' : 'Singular')+' · '+change+'. '+use]);
       });
     });
@@ -1226,6 +1271,7 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
       germanLessons=nounLessons(entry,cases);
       germanFormIndex=-1;
       byId('formMatrix').hidden=germanLessons.length===1;
+      byId('tenseForms').hidden=!germanLessons.some(function(card) { return card[0]==='Präsens'; });
       byId('formCountdown').hidden=germanLessons.length===1;
     }
     var formIndex=Math.floor(elapsed/germanFormMillis)%germanLessons.length;
