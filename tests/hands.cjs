@@ -88,10 +88,12 @@ await p.waitForFunction(()=>document.getElementById('dailyWord').textContent==='
 await p.evaluate(()=>advance(1800000-Date.now()%1800000+15000));
 await p.waitForFunction(()=>document.getElementById('dailyForm').textContent==='Präsens');
 assert.equal(await p.textContent('#dailyWord'),'das Beispiel 2');
+assert.equal(await p.locator('#wordCountdown').evaluate(el=>el.value),1785);
 await p.evaluate(()=>advance(15000));
 await p.waitForFunction(()=>document.getElementById('dailyForm').textContent==='Präteritum');
 assert.equal(await p.textContent('#dailyWord'),'das Beispiel 2');
 assert.match(await p.textContent('#dailyExample'),/Ich verwendete/);
+assert.equal(await p.locator('#wordCountdown').evaluate(el=>el.value),1770);
 await p.click('#themeToggle');
 assert(await p.evaluate(()=>document.body.classList.contains('light')));
 assert(!await p.isVisible('#handsMenu'));
