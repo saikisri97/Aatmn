@@ -147,12 +147,12 @@ for (const [label,phrase] of [
 await p.setViewportSize({width:640,height:360});
 const lessonLayout=await p.evaluate(()=>{
     const lesson=document.querySelector('.germanLesson').getBoundingClientRect();
-    const germany=document.getElementById('germanWeather').getBoundingClientRect();
-    const india=document.getElementById('weatherStrip').getBoundingClientRect();
-    return {top:lesson.top,bottom:lesson.bottom,weatherBottom:Math.max(germany.bottom,india.bottom),height:innerHeight};
+    const germany=document.querySelector('.germanClock').getBoundingClientRect();
+    const india=document.querySelector('.indianClock').getBoundingClientRect();
+    return {top:lesson.top,bottom:lesson.bottom,clockBottom:Math.max(germany.bottom,india.bottom),height:innerHeight};
 });
-assert(lessonLayout.top>=lessonLayout.weatherBottom && lessonLayout.bottom<=lessonLayout.height,
-    'Lesson should fit below the weather: '+JSON.stringify(lessonLayout));
+assert(lessonLayout.top>=lessonLayout.clockBottom && lessonLayout.bottom<=lessonLayout.height,
+    'Lesson should fit below both clocks: '+JSON.stringify(lessonLayout));
 await p.setViewportSize({width:912,height:516});
 for (const [word,description,steps,showTenses] of [
     ['einkaufen','to shop · verb',[
@@ -196,6 +196,13 @@ await p.evaluate(()=>deskEvent('weather',JSON.stringify({checked:Date.now(),plac
 assert.match(await p.textContent('#germanWeather'),/6°C/);
 assert.match(await p.textContent('#weatherStrip'),/Uppal · 28°C/);
 assert(!(await p.textContent('#weatherStrip')).includes('Current area'));
+assert(await p.evaluate(()=>{
+    const germanWeather=document.querySelector('.germanClock .sideWeather').getBoundingClientRect();
+    const germany=document.getElementById('germanyClock').getBoundingClientRect();
+    const indianWeather=document.getElementById('weatherStrip').getBoundingClientRect();
+    const india=document.getElementById('indiaClock').getBoundingClientRect();
+    return germanWeather.right<=germany.left+.1 && indianWeather.left>=india.right-.1;
+}),'Weather should sit outside both clock readouts');
 await p.evaluate(()=>deskEvent('weather',JSON.stringify({checked:Date.now(),places:[],
   errors:[{name:'Uppal',message:'Secure connection failed · check phone date'}],
   locationStatus:'Enable Android Location'})));
