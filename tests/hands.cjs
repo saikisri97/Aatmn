@@ -70,8 +70,13 @@ const pick=async label=>{
 };
 await boot();await p.waitForTimeout(300);
 assert.equal(await p.getAttribute('main','data-mode'),'today');
-assert.match(await p.textContent('#germanyClock'),/^\d\d:\d\d$/);
-assert.match(await p.textContent('#indiaClock'),/^\d\d:\d\d$/);
+for (const clock of ['#germanyClock','#indiaClock']) {
+    const time=await p.getAttribute(clock,'aria-label');
+    assert.match(time,/^\d\d:\d\d$/);
+    assert.deepEqual(await p.locator(clock+' span').allTextContents(),time.split(':'));
+    assert(await p.locator(clock).evaluate(el=>
+      el.children[0].getBoundingClientRect().bottom<=el.children[1].getBoundingClientRect().top));
+}
 await p.evaluate(()=>{
     const firstSlot=Math.floor(Date.now()/900000);
     const cards=Array.from({length:288},(_,i)=>[
@@ -200,9 +205,9 @@ const order=await p.evaluate(()=>{
   const left=document.querySelector('.germanClock').getBoundingClientRect();
   const centre=document.querySelector('.boardAgenda').getBoundingClientRect();
   const right=document.querySelector('.indianClock').getBoundingClientRect();
-  return left.bottom<=right.top && left.right<=centre.left && right.right<=centre.left;
+  return left.right<=centre.left && centre.right<=right.left;
 });
-assert(order,'Germany should be above India, with the schedule to their right');
+assert(order,'Germany and India should flank the centered schedule');
 await p.evaluate(()=>deskEvent('calendar',JSON.stringify({events:[],calendars:0,googleCalendars:0,googleSyncAvailable:false})));
 assert.match(await p.textContent('#calendarConnection'),/sync is not installed/);
 await p.evaluate(()=>deskEvent('calendar',JSON.stringify({events:[],calendars:0,googleCalendars:0,googleSyncAvailable:true})));
