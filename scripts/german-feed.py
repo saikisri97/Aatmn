@@ -83,14 +83,20 @@ def main():
     first_slot = (day - 1) * 96
     lesson_path = Path(__file__).with_name("german-lessons.json")
     authored = json.loads(lesson_path.read_text(encoding="utf-8"))
+    verbs = [lesson for lesson in authored if lesson[2][0][0] == "Präsens"]
+    extras = [lesson for lesson in authored if lesson[2][0][0] != "Präsens"]
     cards, case_map, steps = [], {}, {}
     for slot in range(first_slot, first_slot + 288):
-        if slot % 16 == 3:
-            word, description, examples = authored[(slot // 16) % len(authored)]
+        # Four noun–verb pairs, then one adjective or adverb.
+        block, position = divmod(slot, 9)
+        if position == 8 or position % 2:
+            lesson_index = block * 4 + position // 2
+            selected = extras[block % len(extras)] if position == 8 else verbs[lesson_index % len(verbs)]
+            word, description, examples = selected
             cards.append([word, description, examples[0][1], examples[0][2], word])
             steps[word] = examples
         else:
-            card, forms = entries[pool[slot % len(pool)]]
+            card, forms = entries[pool[(block * 4 + position // 2) % len(pool)]]
             cards.append(card)
             case_map[card[-1]] = forms
     feed = {
