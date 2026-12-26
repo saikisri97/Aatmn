@@ -338,6 +338,15 @@ main[data-mode="today"] { padding:2vh 3%; min-height:0; }
 .wordCountdown::-moz-progress-bar { background:#a496c6; border-radius:3px; }
 .dailyGerman #dailyTranslation,.dailyGerman #dailySource { opacity:.76; }
 .dailyGerman #dailySource { font-size:10px; }
+.formMatrix { margin-top:6px; font-size:11px; }
+.tenseMatrix { display:flex; text-align:center; }
+.tenseMatrix > div { flex:1; min-width:0; }
+.tenseMatrix > div + div { border-left:1px solid rgba(143,123,181,.25); }
+.tenseMatrix b { display:block; font-size:10px; margin-bottom:2px; opacity:.76; }
+.formMatrix span { display:inline-block; padding:2px 3px; border-radius:3px; white-space:nowrap; }
+.otherForms { display:flex; flex-wrap:wrap; justify-content:space-between; margin-top:3px; }
+.formMatrix [aria-current="true"] { background:#433854; color:#fff; font-weight:700; }
+body.light .formMatrix [aria-current="true"] { background:#ded4ed; color:#302143; }
 #locateWeather { font-size:11px; color:#aab1bf; min-height:30px; }
 .boardBottom a { color:#8f95a4; font-size:11px; text-decoration:none; }
 #weatherChecked { font-size:11px; color:#8f95a4; }
@@ -554,6 +563,18 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
         <p id="dailyGrammar"></p>
         <p id="dailySource" hidden></p>
         <progress class="wordCountdown" id="wordCountdown" max="900" value="900" aria-label="Seconds until the next German word"></progress>
+        <div class="formMatrix" id="formMatrix" aria-label="German tense and form rotation">
+          <div class="tenseMatrix">
+            <div><b>Past</b><span data-form="Präteritum">Prät.</span><span data-form="Perfekt">Perf.</span><span data-form="Plusquamperfekt">Plusq.</span></div>
+            <div><b>Present</b><span data-form="Präsens">Präs.</span></div>
+            <div><b>Future</b><span data-form="Futur I">Futur I</span><span data-form="Futur II">Futur II</span></div>
+          </div>
+          <div class="otherForms">
+            <span data-form="Wort im Kontext">Context</span><span data-form="Frage">Frage</span>
+            <span data-form="Verneinung">Neg.</span><span data-form="Imperativ">Imp.</span>
+            <span data-form="Konjunktiv II">Konj. II</span>
+          </div>
+        </div>
       </section>
     </div>
   </div>
@@ -1114,6 +1135,7 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
   ];
   var germanWordMillis=15*60*1000;
   var germanFormMillis=10*1000;
+  var activeFormCell;
   var germanWordSlot, germanFormIndex, vocabulary=null, nextVocabularyCheck=0;
   function readVocabulary(payload) {
     try {
@@ -1162,7 +1184,11 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     germanFormIndex=formIndex;
     var form=germanExampleForms[formIndex-1];
     var word=entry[4] || entry[0].replace(/^(der|die|das) /,'');
-    byId('dailyForm').textContent=form ? form[0] : 'Wort im Kontext';
+    var title=form ? form[0] : 'Wort im Kontext';
+    byId('dailyForm').textContent=title;
+    if (activeFormCell) activeFormCell.removeAttribute('aria-current');
+    activeFormCell=byId('formMatrix').querySelector('[data-form="'+title+'"]');
+    if (activeFormCell) activeFormCell.setAttribute('aria-current','true');
     byId('dailyExample').textContent=form ? form[1].replace('%',function () { return '„'+word+'“'; }) : entry[2];
     byId('dailyTranslation').textContent=form ? form[2].replace('%',function () { return '“'+word+'”'; }) : entry[3];
   }
