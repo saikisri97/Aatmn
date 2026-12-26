@@ -50,14 +50,20 @@ def main():
                 entries.setdefault(card[-1], card)
     # Stable ordering keeps overlapping publication windows consistent.
     pool = sorted(entries, key=lambda word: hashlib.sha256(word.encode()).digest())
-    if len(pool) < 144:
+    if len(pool) < 288:
         raise SystemExit(f"Only {len(pool)} complete entries; retaining the previous feed.")
     day = (dt.datetime.now(dt.timezone.utc).date() - dt.date(1970, 1, 1)).days
-    first_slot = (day - 1) * 48
-    cards = [entries[pool[(first_slot + offset) % len(pool)]] for offset in range(144)]
+    first_slot = (day - 1) * 96
+    cards = [entries[pool[(first_slot + offset) % len(pool)]] for offset in range(288)]
+    payload = json.dumps({
+        "firstSlot": first_slot // 2, "cards": cards[::2],
+        "quarter": {"firstSlot": first_slot, "cards": cards},
+    }, ensure_ascii=False, separators=(",", ":"))
+    if len(payload.encode("utf-8")) > 128 * 1024:
+        raise SystemExit("Vocabulary payload exceeds the Android download limit.")
     with open(sys.argv[2], "w", encoding="utf-8") as target:
-        json.dump({"firstSlot": first_slot, "cards": cards}, target, ensure_ascii=False)
-    print(f"Published 144 half-hour slots from {len(pool)} German nouns.")
+        target.write(payload)
+    print(f"Published 288 quarter-hour slots from {len(pool)} German nouns.")
 
 
 if __name__ == "__main__":
