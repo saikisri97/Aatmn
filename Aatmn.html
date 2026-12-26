@@ -1265,13 +1265,23 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
       byId('dailyWord').textContent=entry[0];
       byId('dailyMeaning').textContent=grammar.shift();
       byId('dailyGrammar').textContent=grammar.join(' · ');
+      var steps=vocabulary && vocabulary.steps && vocabulary.steps[entry[4]];
+      var authored=Array.isArray(steps) && steps.length>1 && steps.length<=8 && steps.every(function(card) {
+        return Array.isArray(card) && card.length===4 && card.every(function(value) {
+          return typeof value==='string' && value.length>0 && value.length<=240;
+        });
+      });
       byId('dailySource').hidden=!vocabulary;
-      byId('dailySource').textContent=vocabulary ? 'Wiktionary · '+entry[4]+' · CC BY-SA' : '';
+      byId('dailySource').textContent=authored ? 'Aatmn lesson' :
+        (vocabulary ? 'Wiktionary · '+entry[4]+' · CC BY-SA' : '');
       var cases=vocabulary && vocabulary.cases && vocabulary.cases[entry[4]];
-      germanLessons=nounLessons(entry,cases);
+      germanLessons=authored ? steps : nounLessons(entry,cases);
       germanFormIndex=-1;
-      byId('formMatrix').hidden=germanLessons.length===1;
-      byId('tenseForms').hidden=!germanLessons.some(function(card) { return card[0]==='Präsens'; });
+      var hasTenses=germanLessons.some(function(card) { return card[0]==='Präsens'; });
+      var hasCases=germanLessons.some(function(card) { return card[0]==='Nominativ'; });
+      byId('formMatrix').hidden=!hasTenses && !hasCases;
+      byId('tenseForms').hidden=!hasTenses;
+      byId('caseMatrix').hidden=authored;
       byId('formCountdown').hidden=germanLessons.length===1;
     }
     var formIndex=Math.floor(elapsed/germanFormMillis)%germanLessons.length;

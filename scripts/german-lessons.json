@@ -1,0 +1,83 @@
+[
+  ["einkaufen", "to shop · separable verb", [
+    ["Präsens", "Ich kaufe nach der Arbeit ein.", "I shop after work.", "In a main clause, the prefix ein goes at the end."],
+    ["Präteritum", "Früher kaufte ich samstags ein.", "I used to shop on Saturdays.", "Kaufte is the simple past. Ein still goes at the end."],
+    ["Perfekt", "Ich habe schon eingekauft.", "I’ve already done the shopping.", "Habe + eingekauft. Ge goes between ein and kauft."],
+    ["Plusquamperfekt", "Ich hatte schon eingekauft, bevor der Besuch kam.", "I had already shopped before the guests arrived.", "Hatte + eingekauft puts the shopping before another past event."],
+    ["Futur I", "Ich werde morgen einkaufen.", "I’ll shop tomorrow.", "Werde + einkaufen. The infinitive stays together."],
+    ["Futur II", "Bis du nach Hause kommst, werde ich eingekauft haben.", "I’ll have done the shopping by the time you get home.", "Werde + eingekauft haben shows completion by a future point."]
+  ]],
+  ["frisch", "fresh · adjective", [
+    ["Ohne Endung", "Das Brot ist noch frisch.", "The bread is still fresh.", "After ist, frisch has no adjective ending."],
+    ["Bestimmter Artikel", "Kannst du mir das frische Brot geben?", "Could you pass me the fresh bread?", "After das in the neuter accusative, frisch takes -e."],
+    ["Unbestimmter Artikel", "Ich kaufe ein frisches Brot.", "I’m buying a fresh loaf.", "Ein doesn’t mark the neuter accusative, so frisch takes -es."],
+    ["Ohne Artikel", "Zum Frühstück gibt es frisches Brot.", "There’s fresh bread for breakfast.", "With no article, -es marks the neuter accusative."]
+  ]],
+  ["mitbringen", "to bring along · separable verb", [
+    ["Präsens", "Ich bringe einen Kuchen mit.", "I’m bringing a cake.", "In a main clause, mit separates and goes at the end."],
+    ["Präteritum", "Beim letzten Mal brachte ich Nachtisch mit.", "Last time I brought dessert.", "Bringe becomes brachte in the simple past."],
+    ["Perfekt", "Ich habe dir Kaffee mitgebracht.", "I’ve brought you coffee.", "Habe + mitgebracht. The participle stays together."],
+    ["Plusquamperfekt", "Ich hatte Kaffee mitgebracht, aber alle hatten schon welchen.", "I had brought coffee, but everyone already had some.", "Hatte + mitgebracht describes what happened earlier."],
+    ["Futur I", "Ich werde morgen die Unterlagen mitbringen.", "I’ll bring the documents tomorrow.", "Werde + mitbringen. The prefix stays attached."],
+    ["Futur II", "Bis zum Termin werde ich alle Unterlagen mitgebracht haben.", "I’ll have brought all the documents by the appointment.", "Werde + mitgebracht haben places completion in the future."]
+  ]],
+  ["heute", "today · time adverb", [
+    ["Zeitangabe", "Wir kochen heute zu Hause.", "We’re cooking at home today.", "Heute answers wann? and has no ending."],
+    ["Satzanfang", "Heute kochen wir zu Hause.", "Today we’re cooking at home.", "With heute first, the verb kochen still comes second."],
+    ["Frage", "Hast du heute Zeit?", "Do you have time today?", "A yes/no question starts with the conjugated verb."]
+  ]],
+  ["anrufen", "to call · separable verb", [
+    ["Präsens", "Ich rufe dich nach dem Essen an.", "I’ll call you after dinner.", "Rufe comes second and an goes to the end."],
+    ["Präteritum", "Gestern rief ich beim Arzt an.", "Yesterday I called the doctor’s office.", "Rief is the simple past of rufen. An stays separate."],
+    ["Perfekt", "Ich habe die Werkstatt schon angerufen.", "I’ve already called the repair shop.", "With habe, the participle angerufen goes at the end."],
+    ["Plusquamperfekt", "Ich hatte dich angerufen, bevor ich losgefahren bin.", "I had called you before I set off.", "Hatte + angerufen places the call before the departure."],
+    ["Futur I", "Ich werde morgen beim Arzt anrufen.", "I’ll call the doctor’s office tomorrow.", "Werde + anrufen. Use the complete infinitive."],
+    ["Futur II", "Bis Mittag werde ich dort angerufen haben.", "I’ll have called them by noon.", "Use werde + angerufen haben for an action completed by noon."]
+  ]],
+  ["warm", "warm · adjective", [
+    ["Ohne Endung", "Die Suppe ist noch warm.", "The soup is still warm.", "After ist, the adjective has no ending."],
+    ["Bestimmter Artikel", "Ich nehme die warme Suppe.", "I’ll have the warm soup.", "After die in the feminine accusative, warm takes -e."],
+    ["Unbestimmter Artikel", "Ich hätte gern einen warmen Tee.", "I’d like a warm tea.", "After einen, the masculine accusative adjective takes -en."],
+    ["Dativ", "Mit warmem Wasser geht das leichter.", "It’s easier with warm water.", "Mit takes dative. No article means warm carries the -em ending."]
+  ]],
+  ["fahren", "to travel by vehicle · verb", [
+    ["Präsens", "Ich fahre mit dem Rad zur Arbeit.", "I cycle to work.", "After ich, the form is fahre."],
+    ["Präteritum", "Früher fuhr ich oft mit dem Bus.", "I used to take the bus a lot.", "The vowel changes: fahre → fuhr."],
+    ["Perfekt", "Ich bin heute mit dem Zug gefahren.", "I took the train today.", "For this journey, use sein: bin + gefahren."],
+    ["Plusquamperfekt", "Ich war schon nach Hause gefahren, als du angerufen hast.", "I had already gone home when you called.", "War + gefahren makes the journey earlier than the call."],
+    ["Futur I", "Ich werde morgen mit der Bahn fahren.", "I’ll take the train tomorrow.", "Werde + the infinitive fahren."],
+    ["Futur II", "Bis Freitag werde ich zweimal nach Berlin gefahren sein.", "By Friday I’ll have traveled to Berlin twice.", "The movement verb keeps sein: werde + gefahren sein."]
+  ]],
+  ["gern", "gladly / like doing something · adverb", [
+    ["Vorliebe", "Ich koche gern für Freunde.", "I like cooking for friends.", "Gern describes how you feel about the action and has no ending."],
+    ["Verneinung", "Ich fahre nicht gern bei Schnee.", "I don’t like driving in snow.", "Nicht gern means you don’t enjoy the action."],
+    ["Vergleich", "Ich trinke lieber Tee als Kaffee.", "I prefer drinking tea to coffee.", "Lieber is the comparative of gern."]
+  ]],
+  ["bezahlen", "to pay · verb", [
+    ["Präsens", "Ich bezahle mit Karte.", "I’m paying by card.", "Mit Karte says how you’re paying."],
+    ["Präteritum", "Früher bezahlte ich meistens bar.", "I used to pay cash most of the time.", "Bezahlte is the simple past form."],
+    ["Perfekt", "Ich habe die Rechnung schon bezahlt.", "I’ve already paid the bill.", "The prefix be- is inseparable, so bezahlt has no ge-."],
+    ["Plusquamperfekt", "Ich hatte die Rechnung bezahlt, bevor die Mahnung kam.", "I had paid the bill before the reminder arrived.", "Hatte + bezahlt marks the earlier action."],
+    ["Futur I", "Ich werde die Rechnung morgen bezahlen.", "I’ll pay the bill tomorrow.", "Werde goes with the infinitive bezahlen."],
+    ["Futur II", "Bis Freitag werde ich alles bezahlt haben.", "By Friday I’ll have paid for everything.", "Werde + bezahlt haben shows what will be finished by Friday."]
+  ]],
+  ["günstig", "affordable · adjective", [
+    ["Ohne Endung", "Das Ticket ist ziemlich günstig.", "The ticket is quite affordable.", "After ist, günstig has no ending."],
+    ["Bestimmter Artikel", "Wir nehmen das günstige Ticket.", "We’ll take the affordable ticket.", "After das, the neuter accusative adjective takes -e."],
+    ["Unbestimmter Artikel", "Ich suche einen günstigen Flug.", "I’m looking for an affordable flight.", "Einen marks masculine accusative, so the adjective takes -en."],
+    ["Plural", "Wir haben günstige Tickets gefunden.", "We found affordable tickets.", "Without an article in the accusative plural, günstig takes -e."]
+  ]],
+  ["vorbereiten", "to prepare · separable verb", [
+    ["Präsens", "Ich bereite das Abendessen vor.", "I’m preparing dinner.", "Vor separates and goes at the end of the main clause."],
+    ["Präteritum", "Ich bereitete das Essen am Vormittag vor.", "I prepared the food in the morning.", "Bereitete is the simple past. Vor remains separate."],
+    ["Perfekt", "Ich habe das Essen schon vorbereitet.", "I’ve already prepared the food.", "Habe + vorbereitet. The participle has no extra ge-."],
+    ["Plusquamperfekt", "Ich hatte alles vorbereitet, bevor die Gäste kamen.", "I had prepared everything before the guests arrived.", "Hatte + vorbereitet places the preparation earlier."],
+    ["Futur I", "Ich werde das Essen am Nachmittag vorbereiten.", "I’ll prepare the food in the afternoon.", "Werde + vorbereiten. Keep the infinitive together."],
+    ["Futur II", "Bis sechs werde ich alles vorbereitet haben.", "I’ll have prepared everything by six.", "Werde + vorbereitet haben marks completion by six."]
+  ]],
+  ["trotzdem", "nevertheless / still · linking adverb", [
+    ["Gegensatz", "Es regnet. Trotzdem gehen wir raus.", "It’s raining. We’re going out anyway.", "After trotzdem in first position, the verb gehen comes second."],
+    ["Satzmitte", "Ich bin müde, aber ich komme trotzdem mit.", "I’m tired, but I’m coming along anyway.", "Trotzdem can also sit inside the clause."],
+    ["Kontext", "Der Laden ist teuer. Trotzdem kaufen wir dort ein.", "The shop is expensive. We shop there anyway.", "Trotzdem introduces an action that goes against what you’d expect."]
+  ]]
+]

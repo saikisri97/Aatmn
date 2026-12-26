@@ -145,6 +145,31 @@ assert(await p.evaluate(()=>{
     return lesson.top>=Math.max(germany.bottom,india.bottom) && lesson.bottom<=innerHeight;
 }),'Lesson should sit below the weather and fit the Xperia landscape screen');
 await p.setViewportSize({width:912,height:516});
+for (const [word,description,steps,showTenses] of [
+    ['einkaufen','to shop · verb',[
+      ['Präsens','Ich kaufe heute ein.','I’m shopping today.','Ein goes at the end.'],
+      ['Perfekt','Ich habe eingekauft.','I’ve done the shopping.','Habe + eingekauft.']
+    ],true],
+    ['frisch','fresh · adjective',[
+      ['Ohne Endung','Das Brot ist frisch.','The bread is fresh.','No ending after ist.'],
+      ['Ohne Artikel','Wir haben frisches Brot.','We have fresh bread.','-es marks the neuter accusative.']
+    ],false],
+    ['heute','today · adverb',[
+      ['Zeitangabe','Ich koche heute.','I’m cooking today.','Heute tells you when.'],
+      ['Satzanfang','Heute koche ich.','Today I’m cooking.','The verb stays second.']
+    ],false]
+]) {
+    await p.evaluate(([word,description,steps])=>{
+      advance(900000-Date.now()%900000+10000);
+      const firstSlot=Math.floor(Date.now()/900000);
+      const cards=Array.from({length:288},()=>[word,description,steps[0][1],steps[0][2],word]);
+      deskEvent('vocabulary',JSON.stringify({quarter:{firstSlot,cards,steps:{[word]:steps}}}));
+    },[word,description,steps]);
+    assert.equal(await p.textContent('#dailyExample'),steps[1][1]);
+    assert.equal(await p.textContent('#dailyWhy'),steps[1][3]);
+    assert.equal(await p.isVisible('#tenseForms'),showTenses);
+    assert(!await p.isVisible('#caseMatrix'));
+}
 await p.click('#themeToggle');
 assert(await p.evaluate(()=>document.body.classList.contains('light')));
 assert(!await p.isVisible('#handsMenu'));

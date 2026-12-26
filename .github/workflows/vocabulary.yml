@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [.github/workflows/vocabulary.yml, scripts/german-feed.py]
+    paths: [.github/workflows/vocabulary.yml, scripts/german-feed.py, scripts/german-lessons.json]
 permissions:
   contents: write
 concurrency: german-vocabulary-feed

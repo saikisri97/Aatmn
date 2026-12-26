@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 import sys
+from pathlib import Path
 
 ARTICLES = {"masculine": "der", "feminine": "die", "neuter": "das"}
 CASES = ("nominative", "accusative", "dative", "genitive")
@@ -80,25 +81,34 @@ def main():
         raise SystemExit(f"Only {len(pool)} complete entries; retaining the previous feed.")
     day = (dt.datetime.now(dt.timezone.utc).date() - dt.date(1970, 1, 1)).days
     first_slot = (day - 1) * 96
-    selected = [entries[pool[(first_slot + offset) % len(pool)]] for offset in range(288)]
-    cards = [card for card, _ in selected]
-    case_map = {card[-1]: forms for card, forms in selected}
+    lesson_path = Path(__file__).with_name("german-lessons.json")
+    authored = json.loads(lesson_path.read_text(encoding="utf-8"))
+    cards, case_map, steps = [], {}, {}
+    for slot in range(first_slot, first_slot + 288):
+        if slot % 16 == 3:
+            word, description, examples = authored[(slot // 16) % len(authored)]
+            cards.append([word, description, examples[0][1], examples[0][2], word])
+            steps[word] = examples
+        else:
+            card, forms = entries[pool[slot % len(pool)]]
+            cards.append(card)
+            case_map[card[-1]] = forms
     feed = {
         "firstSlot": first_slot // 2, "cards": cards[::2],
         "quarter": {"firstSlot": first_slot, "cards": cards,
-                    "cases": case_map},
+                    "cases": case_map, "steps": steps},
     }
     payload = json.dumps(feed, ensure_ascii=False, separators=(",", ":"))
     if len(payload.encode("utf-8")) > 128 * 1024:
         # Retain today's and tomorrow's complete lessons before older case data.
         for card in cards[:96]:
-            case_map.pop(card[-1])
+            case_map.pop(card[-1], None)
         payload = json.dumps(feed, ensure_ascii=False, separators=(",", ":"))
     if len(payload.encode("utf-8")) > 128 * 1024:
         raise SystemExit("Vocabulary payload exceeds the Android download limit.")
     with open(sys.argv[2], "w", encoding="utf-8") as target:
         target.write(payload)
-    print(f"Published 288 quarter-hour slots from {len(pool)} German nouns.")
+    print(f"Published 288 quarter-hour slots from {len(pool)} German nouns and {len(steps)} authored lessons.")
 
 
 if __name__ == "__main__":
