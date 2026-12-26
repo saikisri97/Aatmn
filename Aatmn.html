@@ -337,6 +337,7 @@ main[data-mode="today"] { padding:2vh 3%; min-height:0; }
 .wordCountdown::-webkit-progress-value { background:#a496c6; border-radius:3px; }
 .wordCountdown::-moz-progress-bar { background:#a496c6; border-radius:3px; }
 .dailyGerman #dailyTranslation,.dailyGerman #dailySource { opacity:.76; }
+.dailyGerman #dailyWhy { color:inherit; font-size:12px; }
 .dailyGerman #dailySource { font-size:10px; }
 .formMatrix { margin-top:6px; font-size:11px; }
 .tenseMatrix { display:flex; text-align:center; }
@@ -574,6 +575,10 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
             <span data-form="Verneinung">Neg.</span><span data-form="Imperativ">Imp.</span>
             <span data-form="Konjunktiv II">Konj. II</span>
           </div>
+          <div class="otherForms" id="caseMatrix">
+            <span data-form="Nominativ">Nom.</span><span data-form="Akkusativ">Akk.</span>
+            <span data-form="Dativ">Dat.</span><span data-form="Genitiv">Gen.</span>
+          </div>
         </div>
       </section>
     </div>
@@ -600,6 +605,7 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
         <p id="dailyForm" lang="de"></p>
         <p id="dailyExample" lang="de"></p>
         <p id="dailyTranslation"></p>
+        <p id="dailyWhy"></p>
         <progress class="wordCountdown" id="formCountdown" max="10" value="10" aria-label="Seconds until the next German form"></progress>
       </section>
     </div>
@@ -1121,22 +1127,70 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     ['das Vorhaben', 'plan · neuter noun · plural: die Vorhaben', 'Das Vorhaben braucht noch Zeit.', 'The plan still needs time.'],
     ['gemeinsam', 'together or shared · adverb/adjective · adverb has no ending', 'Wir kochen heute gemeinsam.', 'We’re cooking together today.']
   ];
-  var germanExampleForms = [
-    ['Präsens', 'Ich verwende das Wort %.', 'I use the word %.'],
-    ['Präteritum', 'Ich verwendete das Wort %.', 'I used the word %.'],
-    ['Perfekt', 'Ich habe das Wort % verwendet.', 'I have used the word %.'],
-    ['Plusquamperfekt', 'Ich hatte das Wort % verwendet.', 'I had used the word %.'],
-    ['Futur I', 'Ich werde das Wort % verwenden.', 'I will use the word %.'],
-    ['Futur II', 'Ich werde das Wort % verwendet haben.', 'I will have used the word %.'],
-    ['Frage', 'Verwendest du das Wort %?', 'Do you use the word %?'],
-    ['Verneinung', 'Ich verwende das Wort % nicht.', 'I do not use the word %.'],
-    ['Imperativ', 'Verwende das Wort %!', 'Use the word %!'],
-    ['Konjunktiv II', 'Ich würde das Wort % verwenden.', 'I would use the word %.']
+  var sampleVerbs = [
+    {present:'denke', past:'dachte', participle:'gedacht', infinitive:'denken', question:'Denkst',
+      command:'Denk', prep:'an', english:'think about it', englishPast:'thought about it'},
+    {present:'spreche', past:'sprach', participle:'gesprochen', infinitive:'sprechen', question:'Sprichst',
+      command:'Sprich', prep:'über', english:'talk about it', englishPast:'talked about it'}
   ];
+  var nounArticles = {
+    der:['der','den','dem','des'],
+    die:['die','die','der','der'],
+    das:['das','das','dem','des']
+  };
+  var pluralArticles=['die','die','den','der'];
+  var caseNames=['Nominativ','Akkusativ','Dativ','Genitiv'];
+
+  function nounLessons(entry, cases) {
+    var lessons=[['Wort im Kontext',entry[2],entry[3],'Dictionary example · see how the word is used.']];
+    var articles=nounArticles[entry[0].split(' ')[0]];
+    if (!articles || !Array.isArray(cases) || cases.length!==8 ||
+        !cases.every(function (form) { return typeof form==='string' && form.length>0 && form.length<=30; })) {
+      return lessons;
+    }
+    var verb=sampleVerbs[entry[4].length%2];
+    var object=articles[1]+' '+cases[1];
+    var phrase=verb.prep+' '+object;
+    var present='Ich '+verb.present+' '+phrase;
+    var english=verb.english, englishPast=verb.englishPast;
+    lessons.push(
+      ['Präsens',present+'.','I '+english+'.','Present or habit · '+verb.present+' is the ich form.'],
+      ['Präteritum','Ich '+verb.past+' '+phrase+'.','I '+englishPast+'.','Narrative past · '+verb.present+' → '+verb.past+'.'],
+      ['Perfekt','Ich habe '+phrase+' '+verb.participle+'.','I have '+englishPast+'.','Common in conversation · habe + '+verb.participle+' at the end.'],
+      ['Plusquamperfekt','Ich hatte '+phrase+' '+verb.participle+'.','I had '+englishPast+'.','Earlier than another past event · hatte + '+verb.participle+'.'],
+      ['Futur I','Ich werde '+phrase+' '+verb.infinitive+'.','I will '+english+'.','Future · werde + infinitive at the end.'],
+      ['Futur II','Ich werde '+phrase+' '+verb.participle+' haben.','I will have '+englishPast+'.','Completed by a future point · werde + participle + haben.'],
+      ['Frage',verb.question+' du '+phrase+'?','Do you '+english+'?','Yes/no question · the conjugated verb comes first.'],
+      ['Verneinung','Ich '+verb.present+' nicht '+phrase+'.','I do not '+english+'.','Nicht goes before the phrase it negates.'],
+      ['Imperativ',verb.command+' '+phrase+'!',verb.english.charAt(0).toUpperCase()+english.slice(1)+'!','Informal command to one person · leave out du.'],
+      ['Konjunktiv II','Ich würde '+phrase+' '+verb.infinitive+'.','I would '+english+'.','Hypothetical · würde + infinitive.']
+    );
+    [articles,pluralArticles].forEach(function (set, number) {
+      var phrases=set.map(function (article, i) { return article+' '+cases[number*4+i]; });
+      var examples=[
+        phrases[0].charAt(0).toUpperCase()+phrases[0].slice(1)+(number ? ' sind' : ' ist')+' das Thema.',
+        'Ich '+verb.present+' '+verb.prep+' '+phrases[1]+'.',
+        'Ich spreche von '+phrases[2]+'.',
+        'Die Beschreibung '+phrases[3]+' ist kurz.'
+      ];
+      var translations=[number ? 'They are the topic.' : 'It is the topic.',
+        'I '+english+'.',number ? 'I speak of them.' : 'I speak of it.',
+        number ? 'Their description is short.' : 'Its description is short.'];
+      var uses=['Subject of the sentence.',verb.infinitive+' '+verb.prep+' takes the accusative.',
+        'Von always takes the dative.','Shows what the description is of.'];
+      caseNames.forEach(function (name, i) {
+        var change=phrases[0]===phrases[i] ? phrases[i]+' stays the same.' :
+          phrases[0]+' → '+phrases[i]+'.';
+        lessons.push([name,examples[i],translations[i],
+          (number ? 'Plural · ' : 'Singular · ')+uses[i]+' '+change]);
+      });
+    });
+    return lessons;
+  }
   var germanWordMillis=15*60*1000;
   var germanFormMillis=10*1000;
   var activeFormCell;
-  var germanWordSlot, germanFormIndex, vocabulary=null, nextVocabularyCheck=0;
+  var germanWordSlot, germanFormIndex, germanLessons, vocabulary=null, nextVocabularyCheck=0;
   function readVocabulary(payload) {
     try {
       var feed=JSON.parse(payload);
@@ -1165,9 +1219,6 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     var slot=Math.floor(now.getTime()/germanWordMillis);
     var elapsed=now.getTime()-slot*germanWordMillis;
     byId('wordCountdown').value=Math.ceil((germanWordMillis-elapsed)/1000);
-    var formIndex=Math.floor(elapsed/germanFormMillis)%(germanExampleForms.length+1);
-    byId('formCountdown').value=Math.ceil((germanFormMillis-elapsed%germanFormMillis)/1000);
-    if (slot===germanWordSlot && formIndex===germanFormIndex) return;
     var cards=vocabulary ? vocabulary.cards : germanWords;
     var offset=slot-(vocabulary ? vocabulary.firstSlot : 0);
     var index = ((offset % cards.length) + cards.length) % cards.length;
@@ -1180,17 +1231,25 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
       byId('dailyGrammar').textContent=grammar.join(' · ');
       byId('dailySource').hidden=!vocabulary;
       byId('dailySource').textContent=vocabulary ? 'Wiktionary · '+entry[4]+' · CC BY-SA' : '';
+      var cases=vocabulary && vocabulary.cases && vocabulary.cases[entry[4]];
+      germanLessons=nounLessons(entry,cases);
+      germanFormIndex=-1;
+      byId('formMatrix').hidden=germanLessons.length===1;
+      byId('formCountdown').hidden=germanLessons.length===1;
     }
+    var formIndex=Math.floor(elapsed/germanFormMillis)%germanLessons.length;
+    byId('formCountdown').value=Math.ceil((germanFormMillis-elapsed%germanFormMillis)/1000);
+    if (formIndex===germanFormIndex) return;
     germanFormIndex=formIndex;
-    var form=germanExampleForms[formIndex-1];
-    var word=entry[4] || entry[0].replace(/^(der|die|das) /,'');
-    var title=form ? form[0] : 'Wort im Kontext';
+    var form=germanLessons[formIndex];
+    var title=form[0];
     byId('dailyForm').textContent=title;
     if (activeFormCell) activeFormCell.removeAttribute('aria-current');
     activeFormCell=byId('formMatrix').querySelector('[data-form="'+title+'"]');
     if (activeFormCell) activeFormCell.setAttribute('aria-current','true');
-    byId('dailyExample').textContent=form ? form[1].replace('%',function () { return '„'+word+'“'; }) : entry[2];
-    byId('dailyTranslation').textContent=form ? form[2].replace('%',function () { return '“'+word+'”'; }) : entry[3];
+    byId('dailyExample').textContent=form[1];
+    byId('dailyTranslation').textContent=form[2];
+    byId('dailyWhy').textContent=form[3];
   }
 
   var damaruSecond;

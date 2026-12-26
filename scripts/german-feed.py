@@ -5,6 +5,21 @@ import json
 import sys
 
 ARTICLES = {"masculine": "der", "feminine": "die", "neuter": "das"}
+CASES = ("nominative", "accusative", "dative", "genitive")
+
+
+def declension(forms):
+    result = []
+    for number in ("singular", "plural"):
+        for case in CASES:
+            form = next((row["form"] for row in forms
+                         if row.get("source") == "declension"
+                         and {number, case} <= set(row.get("tags", []))
+                         and row["form"].isalpha()), None)
+            if not form:
+                return None
+            result.append(form)
+    return result
 
 
 def lesson(entry):
@@ -12,6 +27,9 @@ def lesson(entry):
     if not word.isalpha() or not 3 <= len(word) <= 23:
         return None
     forms = entry.get("forms", [])
+    cases = declension(forms)
+    if not cases:
+        return None
     plural = next((f["form"] for f in forms if f.get("tags") == ["plural"]
                    and f["form"].isalpha()), None)
     if not plural:
@@ -34,7 +52,7 @@ def lesson(entry):
                 grammar = f"{gloss} · {gender} noun · pl. die {plural}"
                 if genitive:
                     grammar += f" · gen. {genitive}"
-                return [f"{ARTICLES[gender]} {word}", grammar, example, translation, word]
+                return [f"{ARTICLES[gender]} {word}", grammar, example, translation, word], cases
     return None
 
 
@@ -47,18 +65,27 @@ def main():
                 continue
             card = lesson(entry)
             if card:
-                entries.setdefault(card[-1], card)
+                entries.setdefault(card[0][-1], card)
     # Stable ordering keeps overlapping publication windows consistent.
     pool = sorted(entries, key=lambda word: hashlib.sha256(word.encode()).digest())
     if len(pool) < 288:
         raise SystemExit(f"Only {len(pool)} complete entries; retaining the previous feed.")
     day = (dt.datetime.now(dt.timezone.utc).date() - dt.date(1970, 1, 1)).days
     first_slot = (day - 1) * 96
-    cards = [entries[pool[(first_slot + offset) % len(pool)]] for offset in range(288)]
-    payload = json.dumps({
+    selected = [entries[pool[(first_slot + offset) % len(pool)]] for offset in range(288)]
+    cards = [card for card, _ in selected]
+    case_map = {card[-1]: forms for card, forms in selected}
+    feed = {
         "firstSlot": first_slot // 2, "cards": cards[::2],
-        "quarter": {"firstSlot": first_slot, "cards": cards},
-    }, ensure_ascii=False, separators=(",", ":"))
+        "quarter": {"firstSlot": first_slot, "cards": cards,
+                    "cases": case_map},
+    }
+    payload = json.dumps(feed, ensure_ascii=False, separators=(",", ":"))
+    if len(payload.encode("utf-8")) > 128 * 1024:
+        # Retain today's and tomorrow's complete lessons before older case data.
+        for card in cards[:96]:
+            case_map.pop(card[-1])
+        payload = json.dumps(feed, ensure_ascii=False, separators=(",", ":"))
     if len(payload.encode("utf-8")) > 128 * 1024:
         raise SystemExit("Vocabulary payload exceeds the Android download limit.")
     with open(sys.argv[2], "w", encoding="utf-8") as target:

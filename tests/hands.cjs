@@ -78,7 +78,9 @@ await p.evaluate(()=>{
       'das Beispiel '+i,'example · neuter noun · pl. die Beispiele',
       'Das ist ein Beispiel.','This is an example.','Beispiel'
     ]);
-    deskEvent('vocabulary',JSON.stringify({quarter:{firstSlot,cards}}));
+    const cases={Beispiel:['Beispiel','Beispiel','Beispiel','Beispiels',
+      'Beispiele','Beispiele','Beispielen','Beispiele']};
+    deskEvent('vocabulary',JSON.stringify({quarter:{firstSlot,cards,cases}}));
 });
 assert.equal(await p.textContent('#dailyWord'),'das Beispiel 0');
 assert.equal(await p.textContent('#dailyMeaning'),'example');
@@ -97,8 +99,12 @@ await p.evaluate(()=>advance(5000));
 await p.waitForFunction(()=>document.getElementById('dailyForm').textContent==='Präteritum');
 assert.equal(await p.getAttribute('#formMatrix [aria-current="true"]','data-form'),'Präteritum');
 assert.equal(await p.textContent('#dailyWord'),'das Beispiel 2');
-assert.match(await p.textContent('#dailyExample'),/Ich verwendete/);
+assert.match(await p.textContent('#dailyExample'),/Ich dachte an das Beispiel/);
 assert.equal(await p.locator('#wordCountdown').evaluate(el=>el.value),880);
+await p.evaluate(()=>advance(150000));
+await p.waitForFunction(()=>document.getElementById('dailyForm').textContent==='Dativ');
+assert.match(await p.textContent('#dailyExample'),/von den Beispielen/);
+assert.match(await p.textContent('#dailyWhy'),/die Beispiele → den Beispielen/);
 await p.click('#themeToggle');
 assert(await p.evaluate(()=>document.body.classList.contains('light')));
 assert(!await p.isVisible('#handsMenu'));
