@@ -37,7 +37,7 @@ await p.addInitScript(()=>{
     const RealDate=Date;
     window.advance=ms=>{now+=ms};
     window.Date=class extends RealDate{
-      constructor(n){super(n===undefined?now:n)}
+      constructor(...args){super(...(args.length ? args : [now]))}
       static now(){return now}
     }
 });
@@ -109,7 +109,7 @@ assert.equal(await p.textContent('#dailyExample'),'Ich zeige dir ein Beispiel.')
 assert.match(await p.textContent('#dailyWhy'),/^Case practice/);
 assert.match(await p.textContent('#dailyWhy'),/die Beispiele → den Beispielen/);
 await p.evaluate(()=>{
-    advance(900000-Date.now()%900000+30000);
+    advance(900000-Date.now()%900000+20000);
     const firstSlot=Math.floor(Date.now()/900000);
     const cards=Array.from({length:288},()=>[
       'das Beispiel','example · neuter noun','Ich brauche ein Beispiel.','I need an example.','Beispiel'
@@ -122,7 +122,7 @@ assert.equal(await p.textContent('#dailyForm'),'Perfekt');
 assert.equal(await p.textContent('#dailyExample'),'Ich habe ein Beispiel gebraucht.');
 await expectVisible('#tenseForms');
 await p.evaluate(()=>{
-    advance(900000-Date.now()%900000+30000);
+    advance(900000-Date.now()%900000+20000);
     const firstSlot=Math.floor(Date.now()/900000);
     const cards=Array.from({length:288},()=>[
       'der Clou','the trick · masculine noun','Jetzt kommt der Clou.','Here’s the trick.','Clou'
@@ -131,7 +131,7 @@ await p.evaluate(()=>{
 });
 assert.equal(await p.textContent('#dailyForm'),'Perfekt');
 assert.equal(await p.textContent('#dailyExample'),'Ich habe den Clou erst am Ende verstanden.');
-await p.evaluate(()=>advance(40000));
+await p.evaluate(()=>advance(50000));
 for (const [label,phrase] of [
     ['Nominativ','der Clou'],['Akkusativ','den Clou'],['Dativ','dem Clou'],['Genitiv','des Clous']
 ]) {
@@ -167,8 +167,9 @@ for (const [word,description,steps,showTenses] of [
       const cards=Array.from({length:288},()=>[word,description,steps[0][1],steps[0][2],word]);
       deskEvent('vocabulary',JSON.stringify({quarter:{firstSlot,cards,steps:{[word]:steps}}}));
     },[word,description,steps]);
-    assert.equal(await p.textContent('#dailyExample'),steps[1][1]);
-    assert.equal(await p.textContent('#dailyWhy'),steps[1][3]);
+    const activeStep=showTenses ? steps[0] : steps[1];
+    assert.equal(await p.textContent('#dailyExample'),activeStep[1]);
+    assert.equal(await p.textContent('#dailyWhy'),activeStep[3]);
     assert.equal(await p.isVisible('#tenseForms'),showTenses);
     assert(!await p.isVisible('#caseMatrix'));
 }
@@ -206,17 +207,25 @@ await p.evaluate(()=>deskEvent('calendar',JSON.stringify({events:[],calendars:0,
 assert.match(await p.textContent('#calendarConnection'),/No calendars synced/);
 await p.evaluate(()=>{
   const now=Date.now();
+  const day=new Date();
+  const midnight=Date.UTC(day.getFullYear(),day.getMonth(),day.getDate());
   deskEvent('calendar',JSON.stringify({events:[
     {title:'Planning',begin:now-38*60000,end:now-8*60000,allDay:false},
+    {title:'Check-in',begin:now-60000,end:now+5000,allDay:false},
+    {title:'Old all-day event',begin:midnight-86400000,end:midnight,allDay:true},
+    {title:'All-day event',begin:midnight,end:midnight+86400000,allDay:true},
     {title:'Review',begin:now+60*60000,end:now+90*60000,allDay:false}
   ]}));
 });
 await expectVisible('#todayView');
-assert.deepEqual(await p.locator('.todayCard strong').allTextContents(),['Planning','Review']);
+assert.deepEqual(await p.locator('.todayCard strong').allTextContents(),['Check-in','All-day event','Review']);
+await p.evaluate(()=>advance(5000));
+await p.waitForFunction(()=>document.querySelectorAll('.todayCard').length===2);
+assert.deepEqual(await p.locator('.todayCard strong').allTextContents(),['All-day event','Review']);
 await p.evaluate(()=>deskEvent('cover','350'));
-assert.deepEqual(await p.locator('.todayCard strong').allTextContents(),['Planning','Review']);
+assert.deepEqual(await p.locator('.todayCard strong').allTextContents(),['All-day event','Review']);
 await p.evaluate(()=>deskEvent('cover','350'));
-assert.deepEqual(await p.locator('.todayCard strong').allTextContents(),['Planning','Review']);
+assert.deepEqual(await p.locator('.todayCard strong').allTextContents(),['All-day event','Review']);
 await p.evaluate(()=>deskEvent('cover','2800'));
 assert.equal(await p.getAttribute('main','data-mode'),'companion');
 assert((await state()).dockReady);assert.deepEqual((await state()).notes,['Test note']);

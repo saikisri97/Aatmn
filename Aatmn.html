@@ -593,8 +593,8 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
       <progress class="wordCountdown" id="wordCountdown" max="900" value="900" aria-label="Seconds until the next German word"></progress>
         <div class="formMatrix" id="formMatrix" aria-label="German tense and case practice">
           <div class="otherForms" id="tenseForms" hidden>
-            <span data-form="Präsens">Präs.</span><span data-form="Präteritum">Prät.</span>
-            <span data-form="Perfekt">Perf.</span><span data-form="Plusquamperfekt">Plusq.</span>
+            <span data-form="Präteritum">Prät.</span><span data-form="Perfekt">Perf.</span>
+            <span data-form="Plusquamperfekt">Plusq.</span><span data-form="Präsens">Präs.</span>
             <span data-form="Futur I">Fut. I</span><span data-form="Futur II">Fut. II</span>
           </div>
         <div class="otherForms" id="caseMatrix">
@@ -1224,6 +1224,16 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
   }
   var germanWordMillis=15*60*1000;
   var germanFormMillis=10*1000;
+  var tenseOrder=['Präteritum','Perfekt','Plusquamperfekt','Präsens','Futur I','Futur II'];
+  function orderTenseCards(cards) {
+    var tenses=tenseOrder.map(function(title) {
+      return cards.filter(function(card) { return card[0]===title; })[0];
+    }).filter(Boolean);
+    if (!tenses.length) return cards;
+    var rest=cards.filter(function(card) { return tenseOrder.indexOf(card[0])<0; });
+    if (rest.length && rest[0][0]==='Wort im Kontext') tenses.unshift(rest.shift());
+    return tenses.concat(rest);
+  }
   var activeFormCell;
   var germanWordSlot, germanFormIndex, germanLessons, vocabulary=null, nextVocabularyCheck=0;
   function readVocabulary(payload) {
@@ -1274,7 +1284,7 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
       byId('dailySource').textContent=authored ? 'Aatmn lesson' :
         (vocabulary ? 'Wiktionary · '+entry[4]+' · CC BY-SA' : '');
       var cases=vocabulary && vocabulary.cases && vocabulary.cases[entry[4]];
-      germanLessons=authored ? steps : nounLessons(entry,cases);
+      germanLessons=orderTenseCards(authored ? steps : nounLessons(entry,cases));
       germanFormIndex=-1;
       var hasTenses=germanLessons.some(function(card) { return card[0]==='Präsens'; });
       var hasCases=germanLessons.some(function(card) { return card[0]==='Nominativ'; });
@@ -1323,7 +1333,7 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
         byId('indiaClock').textContent='--:--';
       }
     }
-    if (mode==='today' && Date.now()-todayRendered>30000) renderToday();
+    if (mode==='today' && (Date.now()>=nextEventEnd || Date.now()-todayRendered>30000)) renderToday();
     if (calendarData && calendarData.events) calendarData.events.forEach(function (event) {
       if (event.allDay || !event.begin || reminded[event.begin+'|'+event.title]) return;
       var left=event.begin-Date.now();
@@ -1732,7 +1742,7 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
   var reactionUntil = 0, reaction = '', darkSince = 0, near = false, previousKnock = 0;
   var lastFrame = 0, lastMessage = '';
   var views = ['companion','desk','lab','clipboard','today'];
-  var calendarData=null, todayIndex=0, todayRendered=0, reminded={};
+  var calendarData=null, todayIndex=0, todayRendered=0, nextEventEnd=Infinity, reminded={};
 
   // A mode can reuse the companion view without resetting timers or opening a new activity.
   var modes = [
@@ -1890,7 +1900,19 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     var agenda=box.parentNode, scrollTop=agenda.scrollTop;
     box.textContent='';
     var events=calendarData && calendarData.events || [];
-    var cards=events.map(function (event) {
+    nextEventEnd=Infinity;
+    var activeEvents=events.filter(function (event) {
+      var end=event.end;
+      if (event.allDay) {
+        // Android stores all-day dates at UTC midnight. Compare them as local dates.
+        var date=new Date(end);
+        end=new Date(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate()).getTime();
+      }
+      if (end<=todayRendered) return false;
+      if (end<nextEventEnd) nextEventEnd=end;
+      return true;
+    });
+    var cards=activeEvents.map(function (event) {
       var timeOptions={hour:'2-digit',minute:'2-digit'};
       return {title:event.title||'Untitled event', detail:event.allDay?'All day':
         new Date(event.begin).toLocaleTimeString([], timeOptions)+' – '+
@@ -1908,7 +1930,7 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
       status='No Google calendars synced · '+(calendarData.calendars||0)+' device calendars';
     byId('calendarConnection').textContent=status;
     byId('todayStatus').textContent=!calendarData ? 'Loading schedule…' :
-      cards.length ? '' : calendarData.error ? 'Calendar unavailable' : 'No events today';
+      cards.length ? '' : calendarData.error ? 'Calendar unavailable' : 'No events left today';
     byId('calendarHelp').hidden=events.length>0;
     byId('calendarHelp').textContent=calendarData && calendarData.googleSyncAvailable===false ?
       'Aatmn reads Android calendars. This phone has no Google Calendar sync service. Adding a browser account will not supply events.' :

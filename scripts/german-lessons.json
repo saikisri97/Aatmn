@@ -79,5 +79,101 @@
     ["Gegensatz", "Es regnet. Trotzdem gehen wir raus.", "It’s raining. We’re going out anyway.", "After trotzdem in first position, the verb gehen comes second."],
     ["Satzmitte", "Ich bin müde, aber ich komme trotzdem mit.", "I’m tired, but I’m coming along anyway.", "Trotzdem can also sit inside the clause."],
     ["Kontext", "Der Laden ist teuer. Trotzdem kaufen wir dort ein.", "The shop is expensive. We shop there anyway.", "Trotzdem introduces an action that goes against what you’d expect."]
+  ]],
+  ["aufstehen", "to get up · separable verb", [
+    ["Präsens", "Unter der Woche stehe ich um sieben auf.", "On weekdays I get up at seven.", "Stehe comes second and auf goes to the end."],
+    ["Präteritum", "Als Kind stand ich sonntags früh auf.", "As a child I got up early on Sundays.", "Stehe changes to stand in the simple past."],
+    ["Perfekt", "Ich bin heute zu spät aufgestanden.", "I got up too late today.", "Aufstehen forms the perfect with sein: bin aufgestanden."],
+    ["Plusquamperfekt", "Ich war schon aufgestanden, als der Wecker klingelte.", "I had already got up when the alarm rang.", "War + aufgestanden puts getting up before the alarm."],
+    ["Futur I", "Morgen werde ich eine Stunde früher aufstehen.", "Tomorrow I’ll get up an hour earlier.", "Werde takes the complete infinitive aufstehen."],
+    ["Futur II", "Bis du kommst, werde ich aufgestanden sein.", "I’ll have got up by the time you come.", "Werde + aufgestanden sein shows completion before you arrive."]
+  ]],
+  ["frühstücken", "to eat breakfast · verb", [
+    ["Präsens", "Wir frühstücken am Wochenende zusammen.", "We eat breakfast together at weekends.", "The wir form is frühstücken."],
+    ["Präteritum", "Im Hotel frühstückten wir auf der Terrasse.", "At the hotel we had breakfast on the terrace.", "Frühstückten is the simple past with wir."],
+    ["Perfekt", "Hast du schon gefrühstückt?", "Have you had breakfast yet?", "The yes/no question starts with hast; gefrühstückt goes at the end."],
+    ["Plusquamperfekt", "Wir hatten schon gefrühstückt, als Papa aufstand.", "We’d already had breakfast when Dad got up.", "Hatten + gefrühstückt marks the earlier action."],
+    ["Futur I", "Morgen werden wir im Café frühstücken.", "We’ll have breakfast at the café tomorrow.", "With wir, use werden + the infinitive."],
+    ["Futur II", "Bis neun werden wir gefrühstückt haben.", "We’ll have had breakfast by nine.", "Werden + gefrühstückt haben shows completion by nine."]
+  ]],
+  ["abholen", "to pick up · separable verb", [
+    ["Präsens", "Ich hole dich am Bahnhof ab.", "I’ll pick you up at the station.", "Ab separates from hole in a main clause."],
+    ["Präteritum", "Gestern holte mich meine Schwester ab.", "My sister picked me up yesterday.", "Holte is the simple past; ab stays separate."],
+    ["Perfekt", "Ich habe das Paket schon abgeholt.", "I’ve already picked up the parcel.", "The participle is abgeholt, with ge between ab and holt."],
+    ["Plusquamperfekt", "Ich hatte die Kinder schon abgeholt, als du anriefst.", "I’d already picked up the kids when you called.", "Hatte + abgeholt puts the pickup before the call."],
+    ["Futur I", "Ich werde den Schlüssel morgen abholen.", "I’ll pick up the key tomorrow.", "Abholen stays together after werde."],
+    ["Futur II", "Bis sechs werde ich die Kinder abgeholt haben.", "I’ll have picked up the kids by six.", "Werde + abgeholt haben sets a future deadline."]
+  ]],
+  ["bestellen", "to order · verb", [
+    ["Präsens", "Ich bestelle eine Pizza ohne Zwiebeln.", "I’m ordering a pizza without onions.", "Bestelle is the ich form."],
+    ["Präteritum", "Beim letzten Besuch bestellte ich die Suppe.", "On my last visit I ordered the soup.", "Bestellte is the simple past."],
+    ["Perfekt", "Wir haben schon Getränke bestellt.", "We’ve already ordered drinks.", "The inseparable prefix be- means bestellt takes no ge-."],
+    ["Plusquamperfekt", "Wir hatten schon bestellt, als du angekommen bist.", "We’d already ordered when you arrived.", "Hatten + bestellt puts the order before the arrival."],
+    ["Futur I", "Ich werde die Ersatzteile morgen bestellen.", "I’ll order the spare parts tomorrow.", "Werde is conjugated and bestellen stays in the infinitive."],
+    ["Futur II", "Bis dahin werde ich das Geschenk bestellt haben.", "I’ll have ordered the gift by then.", "Werde + bestellt haben shows future completion."]
+  ]],
+  ["warten", "to wait · verb", [
+    ["Präsens", "Ich warte draußen auf dich.", "I’m waiting for you outside.", "Warten auf takes the accusative, here dich."],
+    ["Präteritum", "Ich wartete gestern eine halbe Stunde auf den Bus.", "I waited half an hour for the bus yesterday.", "The simple past is wartete."],
+    ["Perfekt", "Wir haben lange auf einen Tisch gewartet.", "We waited a long time for a table.", "Haben + gewartet makes the conversational past."],
+    ["Plusquamperfekt", "Wir hatten schon lange gewartet, als der Bus endlich kam.", "We’d been waiting a long time when the bus finally came.", "Hatten + gewartet describes the wait before the bus arrived."],
+    ["Futur I", "Ich werde am Eingang auf euch warten.", "I’ll wait for you at the entrance.", "Werde takes the infinitive warten."],
+    ["Futur II", "Bis der Bus kommt, werde ich eine Stunde gewartet haben.", "By the time the bus comes, I’ll have waited an hour.", "Werde + gewartet haben shows how long the wait will have been."]
+  ]],
+  ["umsteigen", "to change buses or trains · separable verb", [
+    ["Präsens", "Wir steigen in Köln um.", "We change trains in Cologne.", "Um is separated from steigen in this main clause."],
+    ["Präteritum", "Auf dem Rückweg stiegen wir in Bonn um.", "On the way back we changed trains in Bonn.", "Steigen becomes stiegen with wir in the simple past."],
+    ["Perfekt", "Ich bin am Hauptbahnhof umgestiegen.", "I changed trains at the main station.", "Use sein with umgestiegen: ich bin umgestiegen."],
+    ["Plusquamperfekt", "Ich war schon umgestiegen, als du mir geschrieben hast.", "I’d already changed trains when you messaged me.", "War + umgestiegen puts the transfer before the message."],
+    ["Futur I", "Wir werden in Köln umsteigen.", "We’ll change trains in Cologne.", "The infinitive umsteigen stays together after werden."],
+    ["Futur II", "Bis du anrufst, werde ich umgestiegen sein.", "I’ll have changed trains by the time you call.", "The future perfect keeps sein: werde umgestiegen sein."]
+  ]],
+  ["aufräumen", "to tidy up · separable verb", [
+    ["Präsens", "Ich räume nach dem Essen die Küche auf.", "I tidy the kitchen after dinner.", "Auf goes to the end of the main clause."],
+    ["Präteritum", "Am Samstag räumten wir den Keller auf.", "On Saturday we tidied the basement.", "Räumten is the simple past with wir."],
+    ["Perfekt", "Ich habe mein Zimmer schon aufgeräumt.", "I’ve already tidied my room.", "Ge goes inside the participle: aufgeräumt."],
+    ["Plusquamperfekt", "Ich hatte schon aufgeräumt, bevor die Gäste kamen.", "I’d already tidied up before the guests arrived.", "Hatte + aufgeräumt puts the tidying first in time."],
+    ["Futur I", "Ich werde später den Schreibtisch aufräumen.", "I’ll tidy my desk later.", "Werde + aufräumen keeps the prefix attached."],
+    ["Futur II", "Bis heute Abend werde ich das Wohnzimmer aufgeräumt haben.", "I’ll have tidied the living room by tonight.", "Werde + aufgeräumt haben marks completion by tonight."]
+  ]],
+  ["zurückkommen", "to come back · separable verb", [
+    ["Präsens", "Ich komme um sechs zurück.", "I’ll be back at six.", "The prefix zurück goes to the end of the clause."],
+    ["Präteritum", "Ich kam gestern spät zurück.", "I came back late yesterday.", "Komme becomes kam in the simple past."],
+    ["Perfekt", "Bist du schon zurückgekommen?", "Have you come back already?", "Zurückkommen uses sein; with du, the form is bist."],
+    ["Plusquamperfekt", "Ich war schon zurückgekommen, als das Paket ankam.", "I’d already come back when the parcel arrived.", "War + zurückgekommen places the return before the delivery."],
+    ["Futur I", "Ich werde morgen zurückkommen.", "I’ll come back tomorrow.", "Zurückkommen is a single infinitive after werde."],
+    ["Futur II", "Bis zum Abend werde ich zurückgekommen sein.", "I’ll have returned by evening.", "Use werde + zurückgekommen sein for a return completed by then."]
+  ]],
+  ["anfangen", "to start · separable verb", [
+    ["Präsens", "Der Film fängt gleich an.", "The film is about to start.", "With der Film, fangen changes to fängt and an goes last."],
+    ["Präteritum", "Der Kurs fing im April an.", "The course started in April.", "Fängt becomes fing in the simple past."],
+    ["Perfekt", "Der Film hat schon angefangen.", "The film has already started.", "Use haben with the participle angefangen."],
+    ["Plusquamperfekt", "Der Film hatte schon angefangen, als wir ankamen.", "The film had already started when we arrived.", "Hatte + angefangen describes the earlier start."],
+    ["Futur I", "Der Kurs wird nächste Woche anfangen.", "The course will start next week.", "Wird + anfangen expresses the future."],
+    ["Futur II", "Bis wir da sind, wird der Film angefangen haben.", "By the time we get there, the film will have started.", "Wird + angefangen haben places the start before our arrival."]
+  ]],
+  ["vergessen", "to forget · verb", [
+    ["Präsens", "Ich vergesse oft meinen Regenschirm.", "I often forget my umbrella.", "Vergesse is the ich form. Meinen marks the direct object."],
+    ["Präteritum", "Gestern vergaß ich meinen Schlüssel.", "Yesterday I forgot my key.", "Vergesse changes to vergaß in the simple past."],
+    ["Perfekt", "Ich habe mein Passwort vergessen.", "I’ve forgotten my password.", "With inseparable ver-, the participle has no ge-."],
+    ["Plusquamperfekt", "Ich hatte die Adresse vergessen, bevor ich losfuhr.", "I’d forgotten the address before I set off.", "Hatte + vergessen places the action earlier in the past."],
+    ["Futur I", "Ich werde deinen Geburtstag nicht vergessen.", "I won’t forget your birthday.", "Werde + vergessen is the future. Nicht makes it negative."],
+    ["Futur II", "Bis morgen werde ich den Namen wieder vergessen haben.", "By tomorrow I’ll have forgotten the name again.", "Werde + vergessen haben shows the result by tomorrow."]
+  ]],
+  ["nachfragen", "to ask for clarification · separable verb", [
+    ["Präsens", "Wenn etwas unklar ist, frage ich nach.", "If something’s unclear, I ask.", "Nach separates from frage in the main clause."],
+    ["Präteritum", "Ich fragte noch einmal an der Rezeption nach.", "I asked again at reception.", "Fragte is the simple past. Nach stays separate."],
+    ["Perfekt", "Ich habe wegen des Termins nachgefragt.", "I asked about the appointment.", "Habe + nachgefragt. Ge goes after the prefix nach."],
+    ["Plusquamperfekt", "Ich hatte schon nachgefragt, bevor du mir geschrieben hast.", "I’d already asked before you messaged me.", "Hatte + nachgefragt puts the question before the message."],
+    ["Futur I", "Ich werde morgen im Büro nachfragen.", "I’ll ask at the office tomorrow.", "Nachfragen stays together after werde."],
+    ["Futur II", "Bis dahin werde ich dort nachgefragt haben.", "I’ll have asked them by then.", "Werde + nachgefragt haben marks completion by a future point."]
+  ]],
+  ["ausmachen", "to turn off · separable verb", [
+    ["Präsens", "Ich mache das Licht aus.", "I’m turning off the light.", "The prefix aus goes at the end of the main clause."],
+    ["Präteritum", "Ich machte den Fernseher aus und ging ins Bett.", "I turned off the TV and went to bed.", "Machte is the simple past. Aus still goes at the end of its clause."],
+    ["Perfekt", "Hast du den Herd ausgemacht?", "Did you turn off the stove?", "Hast goes first in the question, and ausgemacht goes last."],
+    ["Plusquamperfekt", "Ich hatte das Licht schon ausgemacht, als du anriefst.", "I’d already turned off the light when you called.", "Hatte + ausgemacht puts switching off before the call."],
+    ["Futur I", "Ich werde die Musik gleich ausmachen.", "I’ll turn off the music in a moment.", "Use werde + the intact infinitive ausmachen."],
+    ["Futur II", "Bis die Gäste gehen, werde ich die Heizung ausgemacht haben.", "I’ll have turned off the heating by the time the guests leave.", "Werde + ausgemacht haben shows future completion."]
   ]]
 ]
