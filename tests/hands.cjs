@@ -76,7 +76,7 @@ await p.evaluate(()=>{
     const firstSlot=Math.floor(Date.now()/900000);
     const cards=Array.from({length:288},(_,i)=>[
       'das Beispiel '+i,'example · neuter noun · pl. die Beispiele',
-      'Das ist ein Beispiel.','This is an example.','Beispiel'
+      'Ich zeige dir ein Beispiel.','I’ll show you an example.','Beispiel'
     ]);
     const cases={Beispiel:['Beispiel','Beispiel','Beispiel','Beispiels',
       'Beispiele','Beispiele','Beispielen','Beispiele']};
@@ -88,22 +88,23 @@ assert.match(await p.textContent('#dailyGrammar'),/neuter noun/);
 await p.evaluate(()=>advance(900000));
 await p.waitForFunction(()=>document.getElementById('dailyWord').textContent==='das Beispiel 1');
 await p.evaluate(()=>advance(900000-Date.now()%900000+10000));
-await p.waitForFunction(()=>document.getElementById('dailyForm').textContent==='Präsens');
-assert.equal(await p.getAttribute('#formMatrix [aria-current="true"]','data-form'),'Präsens');
+await p.waitForFunction(()=>document.getElementById('dailyForm').textContent==='Nominativ' &&
+  document.getElementById('dailyWord').textContent==='das Beispiel 2');
+assert.equal(await p.getAttribute('#formMatrix [aria-current="true"]','data-form'),'Nominativ');
 assert.equal(await p.textContent('#dailyWord'),'das Beispiel 2');
 assert.equal(await p.locator('#wordCountdown').evaluate(el=>el.value),890);
 await p.evaluate(()=>advance(5000));
 await p.waitForFunction(()=>document.getElementById('formCountdown').value===5);
-assert.equal(await p.textContent('#dailyForm'),'Präsens');
+assert.equal(await p.textContent('#dailyForm'),'Nominativ');
 await p.evaluate(()=>advance(5000));
-await p.waitForFunction(()=>document.getElementById('dailyForm').textContent==='Präteritum');
-assert.equal(await p.getAttribute('#formMatrix [aria-current="true"]','data-form'),'Präteritum');
+await p.waitForFunction(()=>document.getElementById('dailyForm').textContent==='Akkusativ');
+assert.equal(await p.getAttribute('#formMatrix [aria-current="true"]','data-form'),'Akkusativ');
 assert.equal(await p.textContent('#dailyWord'),'das Beispiel 2');
-assert.match(await p.textContent('#dailyExample'),/Ich dachte an das Beispiel/);
+assert.equal(await p.textContent('#dailyExample'),'Ich zeige dir ein Beispiel.');
 assert.equal(await p.locator('#wordCountdown').evaluate(el=>el.value),880);
-await p.evaluate(()=>advance(150000));
+await p.evaluate(()=>advance(50000));
 await p.waitForFunction(()=>document.getElementById('dailyForm').textContent==='Dativ');
-assert.match(await p.textContent('#dailyExample'),/von den Beispielen/);
+assert.equal(await p.textContent('#dailyExample'),'Ich zeige dir ein Beispiel.');
 assert.match(await p.textContent('#dailyWhy'),/die Beispiele → den Beispielen/);
 await p.click('#themeToggle');
 assert(await p.evaluate(()=>document.body.classList.contains('light')));

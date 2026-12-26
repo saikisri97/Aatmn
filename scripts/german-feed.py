@@ -2,10 +2,12 @@
 import datetime as dt
 import hashlib
 import json
+import re
 import sys
 
 ARTICLES = {"masculine": "der", "feminine": "die", "neuter": "das"}
 CASES = ("nominative", "accusative", "dative", "genitive")
+CONVERSATIONAL = re.compile(r"\b(?:ich|du|wir|ihr|heute|morgen|gestern|bitte)\b", re.I)
 
 
 def declension(forms):
@@ -30,12 +32,14 @@ def lesson(entry):
     cases = declension(forms)
     if not cases:
         return None
+    noun_in_context = re.compile(r"\b(?:" + "|".join(map(re.escape, set(cases))) + r")\b")
     plural = next((f["form"] for f in forms if f.get("tags") == ["plural"]
                    and f["form"].isalpha()), None)
     if not plural:
         return None
     genitive = next((f["form"] for f in forms if f.get("tags") == ["genitive"]
                      and f["form"].isalpha()), None)
+    examples = []
     for sense in entry.get("senses", []):
         tags = set(sense.get("tags", []))
         genders = tags & ARTICLES.keys()
@@ -46,14 +50,18 @@ def lesson(entry):
             example = sample.get("text", "")
             translation = sample.get("translation") or sample.get("english") or ""
             if (sample.get("type") == "example" and gloss and 8 <= len(example) <= 105
-                    and 4 <= len(translation) <= 105 and word in example
+                    and 4 <= len(translation) <= 105 and noun_in_context.search(example)
                     and len(example.split()) >= 3 and example.rstrip().endswith((".", "!", "?"))):
-                gender = genders.pop()
+                gender = next(iter(genders))
                 grammar = f"{gloss} · {gender} noun · pl. die {plural}"
                 if genitive:
                     grammar += f" · gen. {genitive}"
-                return [f"{ARTICLES[gender]} {word}", grammar, example, translation, word], cases
-    return None
+                card = [f"{ARTICLES[gender]} {word}", grammar, example, translation, word]
+                rank = (not CONVERSATIONAL.search(example), len(example))
+                examples.append((rank, card))
+    if not examples:
+        return None
+    return min(examples, key=lambda item: item[0])[1], cases
 
 
 def main():

@@ -340,10 +340,6 @@ main[data-mode="today"] { padding:2vh 3%; min-height:0; }
 .dailyGerman #dailyWhy { color:inherit; font-size:12px; }
 .dailyGerman #dailySource { font-size:10px; }
 .formMatrix { margin-top:6px; font-size:11px; }
-.tenseMatrix { display:flex; text-align:center; }
-.tenseMatrix > div { flex:1; min-width:0; }
-.tenseMatrix > div + div { border-left:1px solid rgba(143,123,181,.25); }
-.tenseMatrix b { display:block; font-size:10px; margin-bottom:2px; opacity:.76; }
 .formMatrix span { display:inline-block; padding:2px 3px; border-radius:3px; white-space:nowrap; }
 .otherForms { display:flex; flex-wrap:wrap; justify-content:space-between; margin-top:3px; }
 .formMatrix [aria-current="true"] { background:#433854; color:#fff; font-weight:700; }
@@ -564,18 +560,9 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
         <p id="dailyGrammar"></p>
         <p id="dailySource" hidden></p>
         <progress class="wordCountdown" id="wordCountdown" max="900" value="900" aria-label="Seconds until the next German word"></progress>
-        <div class="formMatrix" id="formMatrix" aria-label="German tense and form rotation">
-          <div class="tenseMatrix">
-            <div><b>Past</b><span data-form="Präteritum">Prät.</span><span data-form="Perfekt">Perf.</span><span data-form="Plusquamperfekt">Plusq.</span></div>
-            <div><b>Present</b><span data-form="Präsens">Präs.</span></div>
-            <div><b>Future</b><span data-form="Futur I">Futur I</span><span data-form="Futur II">Futur II</span></div>
-          </div>
-          <div class="otherForms">
-            <span data-form="Wort im Kontext">Context</span><span data-form="Frage">Frage</span>
-            <span data-form="Verneinung">Neg.</span><span data-form="Imperativ">Imp.</span>
-            <span data-form="Konjunktiv II">Konj. II</span>
-          </div>
+        <div class="formMatrix" id="formMatrix" aria-label="German case practice">
           <div class="otherForms" id="caseMatrix">
+            <span data-form="Wort im Kontext">Context</span>
             <span data-form="Nominativ">Nom.</span><span data-form="Akkusativ">Akk.</span>
             <span data-form="Dativ">Dat.</span><span data-form="Genitiv">Gen.</span>
           </div>
@@ -1127,12 +1114,6 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     ['das Vorhaben', 'plan · neuter noun · plural: die Vorhaben', 'Das Vorhaben braucht noch Zeit.', 'The plan still needs time.'],
     ['gemeinsam', 'together or shared · adverb/adjective · adverb has no ending', 'Wir kochen heute gemeinsam.', 'We’re cooking together today.']
   ];
-  var sampleVerbs = [
-    {present:'denke', past:'dachte', participle:'gedacht', infinitive:'denken', question:'Denkst',
-      command:'Denk', prep:'an', english:'think about it', englishPast:'thought about it'},
-    {present:'spreche', past:'sprach', participle:'gesprochen', infinitive:'sprechen', question:'Sprichst',
-      command:'Sprich', prep:'über', english:'talk about it', englishPast:'talked about it'}
-  ];
   var nounArticles = {
     der:['der','den','dem','des'],
     die:['die','die','der','der'],
@@ -1140,49 +1121,28 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
   };
   var pluralArticles=['die','die','den','der'];
   var caseNames=['Nominativ','Akkusativ','Dativ','Genitiv'];
+  var caseUses=[
+    'Use it for the subject.',
+    'Use it for many direct objects or after für.',
+    'Use it after mit or zu.',
+    'Use it to show possession or association.'
+  ];
 
   function nounLessons(entry, cases) {
-    var lessons=[['Wort im Kontext',entry[2],entry[3],'Dictionary example · see how the word is used.']];
+    var example=entry[2], translation=entry[3];
+    var grammar=entry[1].split(' · ')[1];
+    var lessons=[['Wort im Kontext',example,translation,grammar ? 'Grammar · '+grammar : 'Read the example as a whole phrase.']];
     var articles=nounArticles[entry[0].split(' ')[0]];
     if (!articles || !Array.isArray(cases) || cases.length!==8 ||
         !cases.every(function (form) { return typeof form==='string' && form.length>0 && form.length<=30; })) {
       return lessons;
     }
-    var verb=sampleVerbs[entry[4].length%2];
-    var object=articles[1]+' '+cases[1];
-    var phrase=verb.prep+' '+object;
-    var present='Ich '+verb.present+' '+phrase;
-    var english=verb.english, englishPast=verb.englishPast;
-    lessons.push(
-      ['Präsens',present+'.','I '+english+'.','Present or habit · '+verb.present+' is the ich form.'],
-      ['Präteritum','Ich '+verb.past+' '+phrase+'.','I '+englishPast+'.','Narrative past · '+verb.present+' → '+verb.past+'.'],
-      ['Perfekt','Ich habe '+phrase+' '+verb.participle+'.','I have '+englishPast+'.','Common in conversation · habe + '+verb.participle+' at the end.'],
-      ['Plusquamperfekt','Ich hatte '+phrase+' '+verb.participle+'.','I had '+englishPast+'.','Earlier than another past event · hatte + '+verb.participle+'.'],
-      ['Futur I','Ich werde '+phrase+' '+verb.infinitive+'.','I will '+english+'.','Future · werde + infinitive at the end.'],
-      ['Futur II','Ich werde '+phrase+' '+verb.participle+' haben.','I will have '+englishPast+'.','Completed by a future point · werde + participle + haben.'],
-      ['Frage',verb.question+' du '+phrase+'?','Do you '+english+'?','Yes/no question · the conjugated verb comes first.'],
-      ['Verneinung','Ich '+verb.present+' nicht '+phrase+'.','I do not '+english+'.','Nicht goes before the phrase it negates.'],
-      ['Imperativ',verb.command+' '+phrase+'!',verb.english.charAt(0).toUpperCase()+english.slice(1)+'!','Informal command to one person · leave out du.'],
-      ['Konjunktiv II','Ich würde '+phrase+' '+verb.infinitive+'.','I would '+english+'.','Hypothetical · würde + infinitive.']
-    );
     [articles,pluralArticles].forEach(function (set, number) {
       var phrases=set.map(function (article, i) { return article+' '+cases[number*4+i]; });
-      var examples=[
-        phrases[0].charAt(0).toUpperCase()+phrases[0].slice(1)+(number ? ' sind' : ' ist')+' das Thema.',
-        'Ich '+verb.present+' '+verb.prep+' '+phrases[1]+'.',
-        'Ich spreche von '+phrases[2]+'.',
-        'Die Beschreibung '+phrases[3]+' ist kurz.'
-      ];
-      var translations=[number ? 'They are the topic.' : 'It is the topic.',
-        'I '+english+'.',number ? 'I speak of them.' : 'I speak of it.',
-        number ? 'Their description is short.' : 'Its description is short.'];
-      var uses=['Subject of the sentence.',verb.infinitive+' '+verb.prep+' takes the accusative.',
-        'Von always takes the dative.','Shows what the description is of.'];
       caseNames.forEach(function (name, i) {
-        var change=phrases[0]===phrases[i] ? phrases[i]+' stays the same.' :
-          phrases[0]+' → '+phrases[i]+'.';
-        lessons.push([name,examples[i],translations[i],
-          (number ? 'Plural · ' : 'Singular · ')+uses[i]+' '+change]);
+        var change=phrases[0]===phrases[i] ? phrases[i] : phrases[0]+' → '+phrases[i];
+        lessons.push([name,example,translation,
+          'Form practice · '+(number ? 'plural' : 'singular')+' · '+change+'. '+caseUses[i]]);
       });
     });
     return lessons;
