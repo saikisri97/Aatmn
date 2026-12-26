@@ -328,7 +328,10 @@ main[data-mode="today"] { padding:2vh 3%; min-height:0; background:#15131a; back
 }
 @media(prefers-reduced-motion:reduce) { .damaru.beat { -webkit-animation:none; animation:none; } }
 .boardBody #weatherStrip,.boardBody #germanWeather { font-size:11px; line-height:1.3; margin:0; color:#b6adbf; }
-.boardBody #weatherStrip>div { padding:1px 0; border:0; }
+.weatherRow { display:flex; align-items:baseline; justify-content:space-between; padding:2px 0; }
+.weatherRow + .weatherRow { border-top:1px solid rgba(143,123,181,.24); }
+.weatherName { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.weatherTemp { flex:none; margin-left:3px; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .germanLesson { display:flex; flex:none; margin:0 0 1vh; padding:8px 14px; border-radius:14px; background:#292432; color:#f0eaf4; }
 body.light .germanLesson { background:#eae4ee; color:#30283b; }
 .dailyGerman { flex:1; min-width:0; text-align:left; font-size:15px; line-height:1.25; overflow-wrap:break-word; }
@@ -344,6 +347,8 @@ body.light .germanLesson { background:#eae4ee; color:#30283b; }
 .wordCountdown::-moz-progress-bar { background:#a496c6; border-radius:3px; }
 .dailyGerman #dailyTranslation,.dailyGerman #dailySource { opacity:.76; }
 .dailyGerman #dailyWhy { color:inherit; font-size:12px; }
+.grammarChange { padding:0 .09em; background:#493b60; color:#fff1ff; border-radius:3px; font-weight:700; }
+body.light .grammarChange { background:#ded1ec; color:#372447; }
 .dailyGerman #dailySource { font-size:10px; }
 .formMatrix { margin-top:6px; font-size:11px; }
 .formMatrix span { display:inline-block; padding:2px 3px; border-radius:3px; white-space:nowrap; }
@@ -578,7 +583,7 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
       <div class="clockReadout"><small>GERMANY</small>
       <strong class="verticalTime" role="time" id="germanyClock" aria-label="--:--"><span aria-hidden="true">--</span><span aria-hidden="true">--</span></strong>
       </div>
-      <div class="sideWeather"><p id="germanWeather">Weather loading…</p><button id="locateWeather" class="bare">Use phone location</button></div>
+      <div class="sideWeather"><div id="germanWeather">Weather loading…</div><button id="locateWeather" class="bare">Use phone location</button></div>
     </div>
   </div>
   <div class="agendaFrame">
@@ -1177,6 +1182,57 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     ['Wegen des Clous am Ende lohnt sich der Film.','The twist at the end makes the film worth watching.']
   ];
 
+  var tenseLabels=['Präsens','Präteritum','Perfekt','Plusquamperfekt','Futur I','Futur II'];
+  // The words to mark in each authored sentence, in source order.
+  var lessonFocus={
+    einkaufen:'kaufe ein|kaufte ein|habe eingekauft|hatte eingekauft|werde einkaufen|werde eingekauft haben',
+    mitbringen:'bringe mit|brachte mit|habe mitgebracht|hatte mitgebracht|werde mitbringen|werde mitgebracht haben',
+    anrufen:'rufe an|rief an|habe angerufen|hatte angerufen|werde anrufen|werde angerufen haben',
+    fahren:'fahre|fuhr|bin gefahren|war gefahren|werde fahren|werde gefahren sein',
+    bezahlen:'bezahle|bezahlte|habe bezahlt|hatte bezahlt|werde bezahlen|werde bezahlt haben',
+    vorbereiten:'bereite vor|bereitete vor|habe vorbereitet|hatte vorbereitet|werde vorbereiten|werde vorbereitet haben',
+    aufstehen:'stehe auf|stand auf|bin aufgestanden|war aufgestanden|werde aufstehen|werde aufgestanden sein',
+    frühstücken:'frühstücken|frühstückten|hast gefrühstückt|hatten gefrühstückt|werden frühstücken|werden gefrühstückt haben',
+    abholen:'hole ab|holte ab|habe abgeholt|hatte abgeholt|werde abholen|werde abgeholt haben',
+    bestellen:'bestelle|bestellte|haben bestellt|hatten bestellt|werde bestellen|werde bestellt haben',
+    warten:'warte auf dich|wartete|haben gewartet|hatten gewartet|werde warten|werde gewartet haben',
+    umsteigen:'steigen um|stiegen um|bin umgestiegen|war umgestiegen|werden umsteigen|werde umgestiegen sein',
+    aufräumen:'räume auf|räumten auf|habe aufgeräumt|hatte aufgeräumt|werde aufräumen|werde aufgeräumt haben',
+    zurückkommen:'komme zurück|kam zurück|bist zurückgekommen|war zurückgekommen|werde zurückkommen|werde zurückgekommen sein',
+    anfangen:'fängt an|fing an|hat angefangen|hatte angefangen|wird anfangen|wird angefangen haben',
+    vergessen:'vergesse|vergaß|habe vergessen|hatte vergessen|werde nicht vergessen|werde vergessen haben',
+    nachfragen:'frage nach|fragte nach|habe nachgefragt|hatte nachgefragt|werde nachfragen|werde nachgefragt haben',
+    ausmachen:'mache aus|machte aus|hast ausgemacht|hatte ausgemacht|werde ausmachen|werde ausgemacht haben',
+    Clou:'ist|war|habe verstanden|hattest verstanden|wirst sehen|wirst verstanden haben'
+  };
+  var wordFormFocus={
+    frisch:'frisch frische frisches',
+    warm:'warm warme warmen warmem',
+    günstig:'günstig günstige günstigen',
+    heute:'heute kochen hast',
+    gern:'gern nicht lieber',
+    trotzdem:'trotzdem gehen'
+  };
+
+  function showMarkedText(element, sentence, focus) {
+    if (typeof focus!=='string' || !focus) {
+      element.textContent=sentence;
+      return;
+    }
+    element.textContent='';
+    var tokens=focus.toLowerCase().split(' ');
+    sentence.split(/([A-Za-zÄÖÜäöüß]+)/).forEach(function(part,i) {
+      if (i%2 && tokens.indexOf(part.toLowerCase())>=0) {
+        var mark=document.createElement('mark');
+        mark.className='grammarChange';
+        mark.textContent=part;
+        element.appendChild(mark);
+      } else {
+        element.appendChild(document.createTextNode(part));
+      }
+    });
+  }
+
   // Only rewrite a verified first-person verb followed by the entry's exact object phrase.
   var practiceVerbs={
     brauche:['brauchen','brauchte','gebraucht','need','needed'],
@@ -1206,12 +1262,12 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     if (entry[3].indexOf(prefix)!==0 || !/^[^.!?;,]+\.$/.test(entry[3])) return [];
     var englishObject=entry[3].slice(prefix.length);
     return [
-      ['Präsens',entry[2],entry[3],'The conjugated verb comes after ich.'],
-      ['Präteritum','Ich '+verb[1]+' '+object+'.','I '+(verb[5]||verb[4])+' '+englishObject,match[1]+' → '+verb[1]+'.'],
-      ['Perfekt','Ich habe '+object+' '+verb[2]+'.','I have '+verb[4]+' '+englishObject,'Habe + '+verb[2]+'.'],
-      ['Plusquamperfekt','Ich hatte '+object+' '+verb[2]+'.','I had '+verb[4]+' '+englishObject,'Hatte + '+verb[2]+' marks an earlier past action.'],
-      ['Futur I','Ich werde '+object+' '+verb[0]+'.','I will '+verb[3]+' '+englishObject,'Werde + '+verb[0]+'.'],
-      ['Futur II','Ich werde '+object+' '+verb[2]+' haben.','I will have '+verb[4]+' '+englishObject,'Werde + participle + haben shows future completion.']
+      ['Präsens',entry[2],entry[3],'The conjugated verb comes after ich.',match[1]],
+      ['Präteritum','Ich '+verb[1]+' '+object+'.','I '+(verb[5]||verb[4])+' '+englishObject,match[1]+' → '+verb[1]+'.',verb[1]],
+      ['Perfekt','Ich habe '+object+' '+verb[2]+'.','I have '+verb[4]+' '+englishObject,'Habe + '+verb[2]+'.','habe '+verb[2]],
+      ['Plusquamperfekt','Ich hatte '+object+' '+verb[2]+'.','I had '+verb[4]+' '+englishObject,'Hatte + '+verb[2]+' marks an earlier past action.','hatte '+verb[2]],
+      ['Futur I','Ich werde '+object+' '+verb[0]+'.','I will '+verb[3]+' '+englishObject,'Werde + '+verb[0]+'.','werde '+verb[0]],
+      ['Futur II','Ich werde '+object+' '+verb[2]+' haben.','I will have '+verb[4]+' '+englishObject,'Werde + participle + haben shows future completion.','werde '+verb[2]+' haben']
     ];
   }
 
@@ -1238,7 +1294,8 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
         var caseExample=isClou && !number ? clouCaseExamples[i] : null;
         var use=caseExample && i===3 ? 'Wegen takes the genitive in standard German.' : caseUses[i];
         lessons.push([name,caseExample ? caseExample[0] : example,caseExample ? caseExample[1] : translation,
-          (caseExample ? '' : 'Case practice · ')+(number ? 'Plural' : 'Singular')+' · '+change+'. '+use]);
+          (caseExample ? '' : 'Case practice · ')+(number ? 'Plural' : 'Singular')+' · '+change+'. '+use,
+          caseExample ? phrases[i] : '',caseExample ? '' : cases[number*4+i]]);
       });
     });
     return lessons;
@@ -1324,9 +1381,12 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     if (activeFormCell) activeFormCell.removeAttribute('aria-current');
     activeFormCell=byId('formMatrix').querySelector('[data-form="'+title+'"]');
     if (activeFormCell) activeFormCell.setAttribute('aria-current','true');
-    byId('dailyExample').textContent=form[1];
+    var focus=form[4] || wordFormFocus[entry[4]];
+    var focusSet=lessonFocus[entry[4]];
+    if (!focus && typeof focusSet==='string') focus=focusSet.split('|')[tenseLabels.indexOf(title)];
+    showMarkedText(byId('dailyExample'),form[1],focus);
     byId('dailyTranslation').textContent=form[2];
-    byId('dailyWhy').textContent=form[3];
+    showMarkedText(byId('dailyWhy'),form[3],form[5]);
   }
 
   var damaruSecond;
@@ -1629,24 +1689,38 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
         var india=report.places.filter(function(p){return !p.local;});
         var local=report.places.filter(function(p){return p.local;})[0];
         var errors=report.errors||[];
-        function failure(name) {
-          var error=errors.filter(function(e){return e.name===name;})[0];
-          return error?error.message:'Unavailable';
-        }
         function conditions(code) { return code===0?'Clear':code<=3?'Cloudy':
           code<=48?'Fog':code<=67?'Rain':code<=77?'Snow':code<=82?'Showers':code<=86?'Snow showers':'Storms'; }
-        byId('weatherStrip').textContent='';
-        ['Uppal','Nallagandla','Paramkudi'].forEach(function(name){
-          var place=india.filter(function(p){return p.name===name;})[0];
+        function weatherRow(name,place) {
           var line=document.createElement('div');
-          line.textContent=name+' · '+(place?Math.round(place.temperature)+'°C · '+conditions(place.code):'Unavailable');
+          line.className='weatherRow';
+          var label=document.createElement('span'), temperature=document.createElement('span');
+          label.className='weatherName';
+          label.textContent=name;
+          temperature.className='weatherTemp';
+          temperature.textContent=place ? Math.round(place.temperature)+'°C' : '–';
+          line.title=name+' · '+(place ? temperature.textContent+' · '+conditions(place.code) : 'Unavailable');
+          line.appendChild(label);
+          line.appendChild(temperature);
+          return line;
+        }
+        byId('weatherStrip').textContent='';
+        var readings=['Uppal','Nallagandla','Paramkudi'].map(function(name){
+          var place=india.filter(function(p){return p.name===name;})[0];
+          var line=weatherRow(name,place);
           byId('weatherStrip').appendChild(line);
+          return line.title;
         });
-        byId('germanWeather').textContent=local ?
-          Math.round(local.temperature)+'°C · '+conditions(local.code):'Weather unavailable';
-        byId('weatherDiagnostics').textContent=errors.length ?
-          errors.map(function(e){return e.name+' · '+e.message;}).join('\n') :
-          local ? 'Weather connected' : report.locationStatus || 'Waiting for phone location';
+        var localWeather=byId('germanWeather');
+        localWeather.textContent='';
+        if (local) {
+          var localLine=weatherRow('Local',local);
+          localWeather.appendChild(localLine);
+          readings.unshift(localLine.title);
+        } else localWeather.textContent='Weather unavailable';
+        var notes=errors.map(function(e){return e.name+' · '+e.message;});
+        if (!local && report.locationStatus) notes.push(report.locationStatus);
+        byId('weatherDiagnostics').textContent=readings.concat(notes).join('\n');
         byId('weatherChecked').textContent='Weather checked '+new Date(report.checked).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
       } catch(error) { byId('weatherStrip').textContent='Weather unavailable'; }
       return;

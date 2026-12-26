@@ -169,6 +169,9 @@ for (const tense of expectedTenses.concat(expectedTenses[0])) {
     const step=verbLesson[2].find(step=>step[0]===tense);
     assert.equal(await p.textContent('#dailyExample'),step[1]);
     assert.equal(await p.textContent('#dailyWhy'),step[3]);
+    if (tense==='Plusquamperfekt') {
+      assert.deepEqual(await p.locator('#dailyExample mark').allTextContents(),['hatte','eingekauft']);
+    }
     await p.evaluate(()=>advance(10000));
 }
 for (const [word,description,steps,showTenses] of [
@@ -211,7 +214,9 @@ await p.evaluate(()=>deskEvent('weather',JSON.stringify({checked:Date.now(),plac
   {name:'Current area',temperature:6,code:3,local:true}
 ]})));
 assert.match(await p.textContent('#germanWeather'),/6°C/);
-assert.match(await p.textContent('#weatherStrip'),/Uppal · 28°C/);
+assert.deepEqual(await p.locator('#weatherStrip .weatherName').allTextContents(),['Uppal','Nallagandla','Paramkudi']);
+assert.deepEqual(await p.locator('#weatherStrip .weatherTemp').allTextContents(),['28°C','27°C','29°C']);
+assert.match(await p.textContent('#weatherDiagnostics'),/Uppal · 28°C · Clear/);
 assert(!(await p.textContent('#weatherStrip')).includes('Current area'));
 assert(await p.evaluate(()=>{
     const germanWeather=document.querySelector('.germanClock .sideWeather').getBoundingClientRect();
