@@ -106,6 +106,32 @@ await p.evaluate(()=>advance(50000));
 await p.waitForFunction(()=>document.getElementById('dailyForm').textContent==='Dativ');
 assert.equal(await p.textContent('#dailyExample'),'Ich zeige dir ein Beispiel.');
 assert.match(await p.textContent('#dailyWhy'),/die Beispiele → den Beispielen/);
+await p.evaluate(()=>{
+    advance(900000-Date.now()%900000+30000);
+    const firstSlot=Math.floor(Date.now()/900000);
+    const cards=Array.from({length:288},()=>[
+      'der Clou','the trick · masculine noun','Jetzt kommt der Clou.','Here’s the trick.','Clou'
+    ]);
+    deskEvent('vocabulary',JSON.stringify({quarter:{firstSlot,cards}}));
+});
+assert.equal(await p.textContent('#dailyForm'),'Perfekt');
+assert.equal(await p.textContent('#dailyExample'),'Ich habe den Clou erst am Ende verstanden.');
+await p.evaluate(()=>advance(40000));
+for (const [label,phrase] of [
+    ['Nominativ','der Clou'],['Akkusativ','den Clou'],['Dativ','dem Clou'],['Genitiv','des Clous']
+]) {
+    await p.waitForFunction(label=>document.getElementById('dailyForm').textContent===label,label);
+    assert((await p.textContent('#dailyWhy')).includes(phrase));
+    await p.evaluate(()=>advance(10000));
+}
+await p.setViewportSize({width:640,height:360});
+assert(await p.evaluate(()=>{
+    const lesson=document.querySelector('.germanLesson').getBoundingClientRect();
+    const germany=document.getElementById('germanWeather').getBoundingClientRect();
+    const india=document.getElementById('weatherStrip').getBoundingClientRect();
+    return lesson.top>=Math.max(germany.bottom,india.bottom) && lesson.bottom<=innerHeight;
+}),'Lesson should sit below the weather and fit the Xperia landscape screen');
+await p.setViewportSize({width:912,height:516});
 await p.click('#themeToggle');
 assert(await p.evaluate(()=>document.body.classList.contains('light')));
 assert(!await p.isVisible('#handsMenu'));

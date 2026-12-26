@@ -303,12 +303,12 @@ main[data-mode="today"] { padding:2vh 3%; min-height:0; }
 .boardTop { height:7vh; color:#b5bbca; font-size:11px; letter-spacing:2px; }
 .boardTop b { color:#b0a3c6; }
 .boardTop button { font-size:12px; letter-spacing:0; }
-.boardBody { display:flex; position:relative; flex:1; min-height:0; padding:6vh 0 2vh; }
+.boardBody { display:flex; position:relative; flex:1; min-height:145px; padding:2vh 0 1vh; }
 .boardBody .noticeClocks { width:34%; flex:none; align-items:flex-start; margin:0; padding:0; position:relative; z-index:1; }
 .boardBody .noticeClocks>div { border:0; background:none; padding:6px; }
 .agendaFrame { flex:1; min-width:0; min-height:0; display:flex; position:relative; }
-.boardAgenda { flex:1; min-width:0; position:relative; padding:0 6%; margin:0; border-left:1px solid #343443; border-right:1px solid #343443; overflow:auto; }
-.natarajaMark { position:absolute; pointer-events:none; width:100%; max-width:300px; left:50%; top:50%; transform:translate(-50%,-50%); }
+.boardAgenda { flex:1; min-width:0; position:relative; padding:0 6%; margin:0; overflow:auto; }
+.natarajaMark { position:absolute; pointer-events:none; width:100%; max-width:42vh; left:50%; top:50%; transform:translate(-50%,-50%); }
 .natarajaMark img { display:block; width:100%; opacity:.11; }
 .damaru { position:absolute; left:20%; top:24%; width:9%; height:6%; opacity:0;
   background-repeat:no-repeat; background-size:1111.111% 1666.667%; background-position:21.978% 25.532%; }
@@ -326,7 +326,10 @@ main[data-mode="today"] { padding:2vh 3%; min-height:0; }
 @media(prefers-reduced-motion:reduce) { .damaru.beat { -webkit-animation:none; animation:none; } }
 .boardBody #weatherStrip,.boardBody #germanWeather { font-size:14px; line-height:1.35; margin:1vh 0 0; color:#b6bdd2; }
 .boardBody #weatherStrip>div { padding:1px 0; border:0; }
-.dailyGerman { margin:1.5vh 0 0; padding:6px 0 0; border-top:1px solid; text-align:left; font-size:15px; line-height:1.25; overflow-wrap:break-word; }
+.germanLesson { display:flex; flex:none; margin:0 0 1vh; padding:8px 14px; border-radius:14px; background:#262333; color:#f0eaf7; }
+body.light .germanLesson { background:#ebe5f1; color:#30283b; }
+.dailyGerman { flex:1; min-width:0; text-align:left; font-size:15px; line-height:1.25; overflow-wrap:break-word; }
+.dailyGerman:first-child { flex:0 0 34%; padding-right:4%; }
 .dailyGerman h3 { margin:0 0 3px; font-size:22px; line-height:1.15; }
 .dailyGerman p { margin:2px 0; }
 .dailyGerman #dailyMeaning { font-weight:600; }
@@ -347,10 +350,11 @@ body.light .formMatrix [aria-current="true"] { background:#ded4ed; color:#302143
 #locateWeather { font-size:11px; color:#aab1bf; min-height:30px; }
 .boardBottom a { color:#8f95a4; font-size:11px; text-decoration:none; }
 #weatherChecked { font-size:11px; color:#8f95a4; }
-.boardAgenda .sectionTitle { display:block; }
-.boardAgenda h2 { font-size:22px; color:#e4e0ea; margin:0 0 7px; }
+.boardAgenda .sectionTitle { display:block; margin-bottom:5px; }
+.boardAgenda h2 { font-size:12px; letter-spacing:1px; color:#c6bbd2; margin:0 0 4px; }
 .boardAgenda #todayDate { display:block; font-size:20px; font-weight:600; line-height:1.15; color:#aab1bf; }
-.boardAgenda #todayStatus { font-size:13px; line-height:1.5; color:#adb4c6; }
+.boardAgenda #todayStatus { margin:5px 0; font-size:13px; line-height:1.4; color:#adb4c6; }
+.boardAgenda #todayStatus:empty { display:none; }
 .boardAgenda .todayCard { margin:0; padding:8px 0; background:none; border:0; border-top:1px solid #353541; border-radius:0; }
 .boardAgenda .todayCard strong { font-size:18px; line-height:1.25; }
 .boardAgenda .todayCard span { font-size:13px; color:#afa6c7; }
@@ -362,7 +366,10 @@ body.light .formMatrix [aria-current="true"] { background:#ded4ed; color:#302143
 .boardBottom #weatherStrip { margin:0; font-size:12px; }
 .boardBottom>span { font-size:11px; color:#8f95a4; }
 @media(max-width:599px) {
-  .boardBody { flex-direction:column; overflow:auto; }
+  #todayView { overflow:auto; }
+  .boardBody { flex-direction:column; flex:none; }
+  .germanLesson { display:block; }
+  .dailyGerman:first-child { padding:0 0 8px; }
   .natarajaMark { width:80%; }
   .boardBody .noticeClocks { width:100%; padding:0; }
   .boardAgenda { padding:16px 0; margin:0; border:0; overflow:visible; }
@@ -372,7 +379,7 @@ body.light .formMatrix [aria-current="true"] { background:#ded4ed; color:#302143
 .noticeClocks>div { flex:1; min-width:0; border-top:2px solid; padding:9px 14px 12px; }
 .noticeClocks small,.noticeClocks em { display:block; font-size:11px; font-style:normal; letter-spacing:2px; }
 .noticeClocks small span { opacity:.62; }
-.boardBody .noticeClocks small { font-size:14px; letter-spacing:2px; white-space:nowrap; margin:0 0 3vh; }
+.boardBody .noticeClocks small { font-size:14px; letter-spacing:2px; white-space:nowrap; margin:0 0 1vh; }
 .noticeClocks strong { display:block; font-size:11.2vw; line-height:1.05; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .germanClock { color:#d5dce7; border-color:#92a4bc; background:#141c29; }
 .germanClock strong,.indianClock strong { font-family:"Helvetica Neue",Roboto,Arial,sans-serif; font-weight:500; letter-spacing:-.4vw; }
@@ -554,20 +561,6 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
   <div class="noticeClocks">
     <div class="germanClock"><small>GERMANY</small><strong id="germanyClock">--:--</strong>
       <p id="germanWeather">Weather loading…</p><button id="locateWeather" class="bare">Use phone location</button>
-      <section class="dailyGerman" id="dailyGerman" aria-label="German vocabulary">
-        <h3 id="dailyWord" lang="de"></h3>
-        <p id="dailyMeaning"></p>
-        <p id="dailyGrammar"></p>
-        <p id="dailySource" hidden></p>
-        <progress class="wordCountdown" id="wordCountdown" max="900" value="900" aria-label="Seconds until the next German word"></progress>
-        <div class="formMatrix" id="formMatrix" aria-label="German case practice">
-          <div class="otherForms" id="caseMatrix">
-            <span data-form="Wort im Kontext">Context</span>
-            <span data-form="Nominativ">Nom.</span><span data-form="Akkusativ">Akk.</span>
-            <span data-form="Dativ">Dat.</span><span data-form="Genitiv">Gen.</span>
-          </div>
-        </div>
-      </section>
     </div>
   </div>
   <div class="agendaFrame">
@@ -588,15 +581,31 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
   <div class="noticeClocks boardIndia">
     <div class="indianClock"><small>INDIA</small><strong id="indiaClock">--:--</strong>
       <div id="weatherStrip">Weather loading…</div>
-      <section class="dailyGerman" aria-label="German practice sentence">
-        <p id="dailyForm" lang="de"></p>
-        <p id="dailyExample" lang="de"></p>
-        <p id="dailyTranslation"></p>
-        <p id="dailyWhy"></p>
-        <progress class="wordCountdown" id="formCountdown" max="10" value="10" aria-label="Seconds until the next German form"></progress>
-      </section>
     </div>
   </div>
+  </div>
+  <div class="germanLesson">
+    <section class="dailyGerman" id="dailyGerman" aria-label="German vocabulary">
+      <h3 id="dailyWord" lang="de"></h3>
+      <p id="dailyMeaning"></p>
+      <p id="dailyGrammar"></p>
+      <p id="dailySource" hidden></p>
+      <progress class="wordCountdown" id="wordCountdown" max="900" value="900" aria-label="Seconds until the next German word"></progress>
+      <div class="formMatrix" id="formMatrix" aria-label="German case practice">
+        <div class="otherForms" id="caseMatrix">
+          <span data-form="Wort im Kontext">Context</span>
+          <span data-form="Nominativ">Nom.</span><span data-form="Akkusativ">Akk.</span>
+          <span data-form="Dativ">Dat.</span><span data-form="Genitiv">Gen.</span>
+        </div>
+      </div>
+    </section>
+    <section class="dailyGerman" aria-label="German practice sentence">
+      <p id="dailyForm" lang="de"></p>
+      <p id="dailyExample" lang="de"></p>
+      <p id="dailyTranslation"></p>
+      <p id="dailyWhy"></p>
+      <progress class="wordCountdown" id="formCountdown" max="10" value="10" aria-label="Seconds until the next German form"></progress>
+    </section>
   </div>
   <div class="boardBottom"><a href="#" id="weatherCredit">Weather by Open-Meteo</a><button id="retryWeather" class="bare">Refresh weather</button><span id="weatherChecked">Waiting for weather</span></div>
 </section>
@@ -1127,11 +1136,31 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     'Use it after mit or zu.',
     'Use it to show possession or association.'
   ];
+  var clouTenses=[
+    ['Präsens','Der Clou ist, dass du keinen Ofen brauchst.','The trick is that you don’t need an oven.','Ist states what makes the recipe clever.'],
+    ['Präteritum','Der Clou war, dass niemand etwas gemerkt hat.','The best part was that nobody noticed a thing.','War is the simple past of sein.'],
+    ['Perfekt','Ich habe den Clou erst am Ende verstanden.','I only got the twist at the end.','Perfekt uses habe + verstanden.'],
+    ['Plusquamperfekt','Du hattest den Clou schon verstanden, bevor ich ihn erklärt habe.','You had already got the trick before I explained it.','Hattest + verstanden marks the earlier past action.'],
+    ['Futur I','Den Clou wirst du gleich sehen.','You’ll see the clever part in a moment.','Wirst + sehen expresses the future.'],
+    ['Futur II','Bis zum Ende wirst du den Clou verstanden haben.','By the end, you’ll have understood the twist.','Wirst + verstanden haben shows completion by a future point.']
+  ];
+  var clouCaseExamples=[
+    ['Der Clou ist die Soße.','The sauce is the clever part.'],
+    ['Den Clou verrate ich dir später.','I’ll tell you the trick later.'],
+    ['Mit dem Clou am Ende hat keiner gerechnet.','Nobody expected the twist at the end.'],
+    ['Wegen des Clous am Ende lohnt sich der Film.','The twist at the end makes the film worth watching.']
+  ];
 
   function nounLessons(entry, cases) {
     var example=entry[2], translation=entry[3];
     var grammar=entry[1].split(' · ')[1];
     var lessons=[['Wort im Kontext',example,translation,grammar ? 'Grammar · '+grammar : 'Read the example as a whole phrase.']];
+    var isClou=entry[0]==='der Clou';
+    if (isClou) {
+      lessons[0][3]='Clou is masculine. Case changes the article, not the gender.';
+      lessons=lessons.concat(clouTenses);
+      cases=['Clou','Clou','Clou','Clous','Clous','Clous','Clous','Clous'];
+    }
     var articles=nounArticles[entry[0].split(' ')[0]];
     if (!articles || !Array.isArray(cases) || cases.length!==8 ||
         !cases.every(function (form) { return typeof form==='string' && form.length>0 && form.length<=30; })) {
@@ -1141,8 +1170,10 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
       var phrases=set.map(function (article, i) { return article+' '+cases[number*4+i]; });
       caseNames.forEach(function (name, i) {
         var change=phrases[0]===phrases[i] ? phrases[i] : phrases[0]+' → '+phrases[i];
-        lessons.push([name,example,translation,
-          'Form practice · '+(number ? 'plural' : 'singular')+' · '+change+'. '+caseUses[i]]);
+        var caseExample=isClou && !number ? clouCaseExamples[i] : null;
+        var use=caseExample && i===3 ? 'Wegen takes the genitive in standard German.' : caseUses[i];
+        lessons.push([name,caseExample ? caseExample[0] : example,caseExample ? caseExample[1] : translation,
+          (caseExample ? '' : 'Form practice · ')+(number ? 'Plural' : 'Singular')+' · '+change+'. '+use]);
       });
     });
     return lessons;
