@@ -307,8 +307,8 @@ main[data-mode="today"] { padding:2vh 3%; min-height:0; background:#15131a; back
 .boardBody .noticeClocks { width:34%; flex:none; align-items:flex-start; margin:0; padding:0; position:relative; z-index:1; }
 .boardBody .noticeClocks>div { display:flex; position:relative; justify-content:center; align-items:center; border:0; background:none; padding:3px 0; }
 .clockReadout { flex:0 0 48%; min-width:0; text-align:center; }
-.sideWeather { position:absolute; width:32%; top:50%; transform:translateY(-50%); text-align:left; overflow-wrap:break-word; }
-.indianClock .sideWeather { right:-6%; }
+.sideWeather { position:absolute; width:26%; top:50%; transform:translateY(-50%); text-align:left; overflow-wrap:break-word; }
+.indianClock .sideWeather { right:0; }
 .agendaFrame { flex:1; min-width:0; min-height:0; display:flex; position:relative; }
 .boardAgenda { flex:1; min-width:0; position:relative; padding:0 6%; margin:0; overflow:auto; }
 .natarajaMark { position:absolute; pointer-events:none; width:100%; max-width:42vh; left:50%; top:50%; transform:translate(-50%,-50%); }
@@ -333,6 +333,9 @@ main[data-mode="today"] { padding:2vh 3%; min-height:0; background:#15131a; back
 .weatherRow + .weatherRow { border-top:1px solid rgba(143,123,181,.24); }
 .weatherName { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .weatherTemp { flex:none; margin-left:3px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+#weatherStrip .weatherRow { display:block; position:relative; padding-right:29px; }
+#weatherStrip .weatherName { display:block; }
+#weatherStrip .weatherTemp { position:absolute; right:0; top:2px; margin:0; }
 .germanLesson { display:flex; flex:none; margin:0 0 1vh; padding:8px 14px; border-radius:14px; background:#292432; color:#f0eaf4; }
 body.light .germanLesson { background:#eae4ee; color:#30283b; }
 .dailyGerman { flex:1; min-width:0; text-align:left; font-size:15px; line-height:1.25; overflow-wrap:break-word; }

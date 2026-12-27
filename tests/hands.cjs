@@ -229,6 +229,13 @@ assert.deepEqual(await p.locator('.verticalTime').evaluateAll(clocks=>clocks.map
 })),initialClockCenters);
 assert.deepEqual(await p.locator('#weatherStrip .weatherName').allTextContents(),['Uppal','Nallagandla','Paramkudi']);
 assert.deepEqual(await p.locator('#weatherStrip .weatherTemp').allTextContents(),['28°C','27°C','29°C']);
+await p.setViewportSize({width:640,height:360});
+assert(await p.locator('#weatherStrip .weatherTemp').evaluateAll(readings=>readings.every(reading=>{
+    const digits=reading.getBoundingClientRect();
+    const row=reading.parentNode.getBoundingClientRect();
+    return digits.left>=row.left && digits.right<=row.right+.1 && digits.right<=innerWidth;
+})),'All temperature digits should fit in each row at Xperia size');
+await p.setViewportSize({width:912,height:516});
 assert.match(await p.textContent('#weatherDiagnostics'),/Uppal · 28°C · Clear/);
 assert(!(await p.textContent('#weatherStrip')).includes('Current area'));
 assert(await p.evaluate(()=>{
