@@ -232,12 +232,12 @@ assert.deepEqual(await p.locator('#weatherStrip .weatherTemp').allTextContents()
 assert.match(await p.textContent('#weatherDiagnostics'),/Uppal · 28°C · Clear/);
 assert(!(await p.textContent('#weatherStrip')).includes('Current area'));
 assert(await p.evaluate(()=>{
-    const germanWeather=document.querySelector('.germanClock .sideWeather').getBoundingClientRect();
+    const germanWeather=document.querySelector('.boardTop #germanWeather').getBoundingClientRect();
     const germany=document.getElementById('germanyClock').getBoundingClientRect();
     const indianWeather=document.getElementById('weatherStrip').getBoundingClientRect();
     const india=document.getElementById('indiaClock').getBoundingClientRect();
-    return germanWeather.right<=germany.left+.1 && indianWeather.left>=india.right-.1;
-}),'Weather should sit outside both clock readouts');
+    return germanWeather.bottom<=germany.top && indianWeather.left>=india.right-.1;
+}),'Local weather should be in the top bar and India weather should stay outside its clock');
 await p.evaluate(()=>deskEvent('weather',JSON.stringify({checked:Date.now(),places:[],
   errors:[{name:'Uppal',message:'Secure connection failed · check phone date'}],
   locationStatus:'Enable Android Location'})));
