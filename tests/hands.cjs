@@ -162,6 +162,16 @@ await p.evaluate(([word,description,steps])=>{
     deskEvent('vocabulary',JSON.stringify({quarter:{firstSlot,cards,steps:{[word]:steps}}}));
 },verbLesson);
 const expectedTenses=['Plusquamperfekt','Präteritum','Perfekt','Präsens','Futur I','Futur II'];
+await p.evaluate(()=>{deskEvent('remote','pause');advance(20000)});
+assert(await p.isVisible('#remoteLessonPaused'));
+assert.equal(await p.textContent('#dailyForm'),'Plusquamperfekt');
+await p.evaluate(()=>deskEvent('remote','replay'));
+assert(!await p.isVisible('#remoteLessonPaused'));
+assert.equal(await p.textContent('#dailyForm'),'Plusquamperfekt');
+assert.equal(await p.locator('#formCountdown').evaluate(el=>el.value),10);
+await p.evaluate(()=>deskEvent('remote','light'));
+assert(await p.evaluate(()=>document.body.classList.contains('light')));
+await p.evaluate(()=>deskEvent('remote','dark'));
 assert.deepEqual(await p.locator('#tenseForms span').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-form'))),
   expectedTenses);
 for (const tense of expectedTenses.concat(expectedTenses[0])) {

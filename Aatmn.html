@@ -351,6 +351,7 @@ body.light .germanLesson { background:#eae4ee; color:#30283b; }
 .wordCountdown::-moz-progress-bar { background:#a496c6; border-radius:3px; }
 .dailyGerman #dailyTranslation,.dailyGerman #dailySource { opacity:.76; }
 .dailyGerman #dailyWhy { color:inherit; font-size:12px; }
+#remoteDetails { white-space:pre-line; overflow-wrap:break-word; }
 .grammarChange { padding:0 .09em; background:#493b60; color:#fff1ff; border-radius:3px; font-weight:700; }
 body.light .grammarChange { background:#ded1ec; color:#372447; }
 .dailyGerman #dailySource { font-size:10px; }
@@ -638,6 +639,7 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     </section>
     <section class="dailyGerman" aria-label="German practice sentence">
       <p id="dailyForm" lang="de"></p>
+      <p id="remoteLessonPaused" hidden>Lesson paused</p>
       <p id="dailyExample" lang="de"></p>
       <p id="dailyTranslation"></p>
       <p id="dailyWhy"></p>
@@ -799,6 +801,14 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
         <div id="sensorStatus" role="status"></div>
         <p id="sensorHint"></p>
         <p id="cameraPrivacy" hidden>Front camera uses live video while Aatmn is open. Frames stay on this phone and are never saved. A green icon shows when the camera is in use.</p>
+      </div>
+      <div id="remoteSetup" hidden>
+        <h3>Safari remote</h3>
+        <p>Use trusted Wi-Fi. Each unencrypted remote session lasts 15 minutes.</p>
+        <p id="remoteDetails" role="status"></p>
+        <button id="startRemote">Start remote</button>
+        <button id="stopRemote" hidden>Stop remote</button>
+        <button id="resumeRemoteLesson" hidden>Resume lesson</button>
       </div>
       <div id="updateBox" hidden>
         <strong id="buildLabel">Automatic updates</strong>
@@ -1340,13 +1350,15 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     }
   }
 
+  var remotePausedAt=0, remoteReplay, remoteWasActive=false;
   function showGermanWord(now) {
     if (phone && phone.fetchVocabulary && now.getTime()>=nextVocabularyCheck && !document.hidden) {
       nextVocabularyCheck=now.getTime()+15*60*1000;
       phone.fetchVocabulary();
     }
-    var slot=Math.floor(now.getTime()/germanWordMillis);
-    var elapsed=now.getTime()-slot*germanWordMillis;
+    var lessonTime=remotePausedAt || now.getTime();
+    var slot=Math.floor(lessonTime/germanWordMillis);
+    var elapsed=lessonTime-slot*germanWordMillis;
     byId('wordCountdown').value=Math.ceil((germanWordMillis-elapsed)/1000);
     var cards=vocabulary ? vocabulary.cards : germanWords;
     var offset=slot-(vocabulary ? vocabulary.firstSlot : 0);
@@ -1377,8 +1389,10 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
       byId('caseMatrix').hidden=authored;
       byId('formCountdown').hidden=germanLessons.length===1;
     }
-    var formIndex=Math.floor(elapsed/germanFormMillis)%germanLessons.length;
-    byId('formCountdown').value=Math.ceil((germanFormMillis-elapsed%germanFormMillis)/1000);
+    var formElapsed=remoteReplay && remoteReplay.slot===slot ?
+      remoteReplay.index*germanFormMillis+Math.max(0,lessonTime-remoteReplay.started) : elapsed;
+    var formIndex=Math.floor(formElapsed/germanFormMillis)%germanLessons.length;
+    byId('formCountdown').value=Math.ceil((germanFormMillis-formElapsed%germanFormMillis)/1000);
     if (formIndex===germanFormIndex) return;
     germanFormIndex=formIndex;
     var form=germanLessons[formIndex];
@@ -1411,6 +1425,7 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
   }
   function tick() {
     applyTheme();
+    if (remoteWasActive) refreshRemote();
     if (mode==='today') {
       var second=Math.floor(Date.now()/1000);
       if (second!==damaruSecond) {
@@ -1645,6 +1660,10 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     byId('trend').textContent = 'On power for ' + age + ' min · ' + chargeStart.level + '% → ' + chargeStart.last + '%';
   }
   window.deskEvent = function (type, value) {
+    if (type === 'remote') {
+      handleRemote(value);
+      return;
+    }
     if (type === 'vocabulary') {
       var feed=readVocabulary(value);
       var slot=Math.floor(Date.now()/germanWordMillis);
@@ -1652,7 +1671,7 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
           (!vocabulary || feed.firstSlot>=vocabulary.firstSlot)) {
         vocabulary=feed;
         if (phone && phone.saveVocabulary) phone.saveVocabulary(value);
-        germanWordSlot=null;
+        if (!remotePausedAt) germanWordSlot=null;
         nextVocabularyCheck=Date.now()+6*60*60*1000;
         if (mode==='today') showGermanWord(new Date());
       }
@@ -1760,9 +1779,70 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
 
   byId('controls').onclick = function () {
     if (queuedLabel) byId('updateMessage').textContent = pendingMessage();
+    if (phone && phone.remoteStatus) refreshRemote();
     show('settings', 'Desk settings');
   };
-  if (phone) {
+  function resumeRemoteLesson() {
+    remotePausedAt=0;
+    remoteReplay=null;
+    germanWordSlot=null;
+    byId('remoteLessonPaused').hidden=true;
+    byId('resumeRemoteLesson').hidden=true;
+  }
+  function handleRemote(action) {
+    if (action==='today' || action==='desk' || action==='companion') {
+      if (handMenu) hideHand();
+      switchTo(action);
+    } else if (action==='light' || action==='dark') setTheme(action);
+    else if (action==='calendar' && phone && phone.refreshCalendar) phone.refreshCalendar();
+    else if (action==='resume') resumeRemoteLesson();
+    else if (action==='pause' || action==='replay') {
+      if (mode!=='today') {
+        if (handMenu) hideHand();
+        switchTo('today');
+      }
+      var now=Date.now();
+      showGermanWord(new Date(now));
+      if (action==='pause') {
+        remotePausedAt=remotePausedAt || now;
+        byId('remoteLessonPaused').hidden=false;
+        byId('resumeRemoteLesson').hidden=false;
+      } else {
+        // Replay the current card from the start, then keep rotating until the slot changes.
+        var index=germanFormIndex;
+        resumeRemoteLesson();
+        remoteReplay={slot:Math.floor(now/germanWordMillis),index:index,started:now};
+        showGermanWord(new Date(now));
+      }
+    }
+  }
+  function refreshRemote() {
+    if (!phone || !phone.remoteStatus) return '';
+    var remote=phone.remoteStatus();
+    if (!remote && remoteWasActive) resumeRemoteLesson();
+    remoteWasActive=!!remote;
+    byId('startRemote').hidden=remoteWasActive;
+    byId('stopRemote').hidden=!remoteWasActive;
+    var parts=remote.split('|');
+    var instructions=remote ? 'Open in Safari: '+parts[0]+'\nPairing code: '+parts[1] : '';
+    byId('remoteDetails').textContent=instructions;
+    return instructions;
+  }
+  function startRemote() {
+    var message=phone.startRemote();
+    return refreshRemote() || message;
+  }
+  function stopRemote() {
+    phone.stopRemote();
+    refreshRemote();
+  }
+  if (phone && phone.startRemote) {
+    byId('remoteSetup').hidden=false;
+    byId('startRemote').onclick=function () { byId('remoteDetails').textContent=startRemote(); };
+    byId('stopRemote').onclick=stopRemote;
+    byId('resumeRemoteLesson').onclick=resumeRemoteLesson;
+  }
+  if (phone && !ios) {
     if (phone.checkUpdates) {
       byId('updateBox').hidden = false;
       byId('checkNow').onclick = function () { phone.checkUpdates(); };
@@ -3400,6 +3480,13 @@ body.light .boardAgenda .todayCard span { color:#665b7e; }
     if (phone.checkUpdates) items.push(['Check now',function () {
       hideHand();
       phone.checkUpdates();
+    }]);
+    if (phone.startRemote) items.push(['Safari remote',function () {
+      var instructions=refreshRemote() || startRemote();
+      menu('Safari remote',[
+        ['Close',hideHand],
+        ['Stop remote',function () { stopRemote(); hideHand(); }]
+      ],instructions,dockSettings);
     }]);
     items.push([byId('auto').checked?'Disable auto-open':'Enable auto-open',function () {
       byId('auto').click(); dockSettings();

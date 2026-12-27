@@ -21,6 +21,7 @@ trap 'rm -rf "$work"' EXIT
 mkdir "$work/classes" "$work/dex" "$work/assets"
 cp Aatmn.html "$work/assets/"
 cp android/clipboard.html "$work/assets/"
+cp android/remote.html "$work/assets/"
 cp android/isrgrootx1.pem "$work/assets/"
 sed -n 's/.*android:versionCode="\([0-9]*\)".*/\1/p' android/AndroidManifest.xml > "$work/assets/native-code"
 "$tools/aapt2" compile --dir android/res -o "$work/resources.zip"

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aatmn Remote</title>
+<style>
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:#17141d; color:#f1eafa; font:16px/1.45 system-ui,sans-serif; }
+  main { max-width:32rem; margin:auto; padding:24px 18px; }
+  h1 { font-size:29px; margin:0 0 16px; }
+  h2 { font-size:15px; margin:18px 0 6px; color:#c7bad6; }
+  input,button { font:inherit; border:0; border-radius:10px; min-height:46px; }
+  input { background:#252030; color:#fff; padding:8px 12px; width:100%; margin:8px 0; }
+  button { background:#393049; color:#fff; padding:8px 12px; margin:3px; cursor:pointer; }
+  button:focus-visible,input:focus-visible { outline:2px solid #d5bbea; }
+  button:disabled { opacity:.5; }
+  #pair button { margin-left:0; background:#684987; }
+  #message { color:#dacde6; }
+  .notice { color:#c7bad6; font-size:14px; }
+</style>
+<main>
+  <h1>Aatmn Remote</h1>
+  <form id="pair">
+    <label for="code">Pairing code on the Sony</label>
+    <input id="code" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="off" required>
+    <button type="submit">Pair</button>
+  </form>
+  <div id="controls" hidden>
+    <h2>View</h2>
+    <button data-command="today">Clock</button><button data-command="desk">Desk</button><button data-command="companion">Companion</button>
+    <h2>Appearance</h2>
+    <button data-command="light">Light</button><button data-command="dark">Dark</button>
+    <h2>German lesson</h2>
+    <button data-command="pause">Pause</button><button data-command="resume">Resume</button><button data-command="replay">Replay card</button>
+    <h2>Schedule</h2>
+    <button data-command="calendar">Refresh calendar</button>
+  </div>
+  <p id="message" role="status"></p>
+  <p class="notice">Use trusted Wi-Fi. This local connection is not encrypted. The session ends after 15 minutes or when Aatmn closes.</p>
+</main>
+<script>
+  (function () {
+    'use strict';
+    const pair = document.getElementById('pair');
+    const controls = document.getElementById('controls');
+    const message = document.getElementById('message');
+    let token = '';
+    let busy = false;
+    try { token = sessionStorage.getItem('aatmn.remote') || ''; } catch (_) {}
+    function showPair() {
+      pair.hidden = !!token;
+      controls.hidden = !token;
+    }
+    showPair();
+    pair.addEventListener('submit', async function (event) {
+      event.preventDefault();
+      if (busy) return;
+      busy = true;
+      message.textContent = 'Pairing…';
+      try {
+        const code = document.getElementById('code');
+        const reply = await fetch('/pair', {method:'POST', headers:{'X-Aatmn-Code':code.value}});
+        if (reply.status === 403) { message.textContent = 'Check the pairing code.'; return; }
+        if (!reply.ok) throw new Error('Session unavailable');
+        const value = await reply.text();
+        if (!/^[a-f0-9]{48}$/.test(value)) throw new Error('Invalid response');
+        token = value;
+        try { sessionStorage.setItem('aatmn.remote', token); } catch (_) {}
+        code.value = '';
+        showPair();
+        message.textContent = 'Paired with the Sony.';
+      } catch (_) {
+        message.textContent = 'Start a new remote session on the Sony and open the new address.';
+      } finally {
+        busy = false;
+      }
+    });
+    controls.addEventListener('click', async function (event) {
+      const command = event.target.getAttribute('data-command');
+      if (!command || busy) return;
+      busy = true;
+      message.textContent = 'Sending…';
+      try {
+        const reply = await fetch('/control/' + command, {
+          method:'POST', headers:{'X-Aatmn-Remote':token}
+        });
+        if (!reply.ok) throw new Error('Session unavailable');
+        message.textContent = 'Sent to the Sony.';
+      } catch (_) {
+        token = '';
+        try { sessionStorage.removeItem('aatmn.remote'); } catch (_) {}
+        showPair();
+        message.textContent = 'Remote disconnected. Start a new session on the Sony.';
+      } finally {
+        busy = false;
+      }
+    });
+  }());
+</script>
+</html>

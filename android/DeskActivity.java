@@ -35,6 +35,7 @@ public final class DeskActivity extends Activity {
     private DeskCalendar calendar;
     private DeskWeather weather;
     private WirelessClipboard exchange;
+    private DockRemote remote;
     private DeskUpdates updates;
     private String screen = "desk";
     private boolean ready, resumed;
@@ -49,6 +50,7 @@ public final class DeskActivity extends Activity {
         calendar = new DeskCalendar(this);
         weather = new DeskWeather(this);
         exchange = new WirelessClipboard(getApplicationContext());
+        remote = new DockRemote(this);
         page = new WebView(this);
         page.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
@@ -115,6 +117,7 @@ public final class DeskActivity extends Activity {
         super.onResume();
         resumed = true;
         exchange.setForeground(true);
+        remote.setForeground(true);
         page.onResume();
         updates.resume();
         if (ready) calendar.foreground(true);
@@ -131,6 +134,7 @@ public final class DeskActivity extends Activity {
         camera.enable(false);
         updates.pause();
         exchange.setForeground(false);
+        remote.setForeground(false);
         updateSensor();
         unregisterReceiver(battery);
         page.onPause();
@@ -142,6 +146,7 @@ public final class DeskActivity extends Activity {
         camera.close();
         calendar.close();
         weather.close();
+        remote.stop();
         updates.close();
         page.removeJavascriptInterface("Xperia");
         page.removeJavascriptInterface("Exchange");
@@ -210,6 +215,9 @@ public final class DeskActivity extends Activity {
         @JavascriptInterface public void checkUpdates() {
             runOnUiThread(() -> updates.check(true));
         }
+        @JavascriptInterface public String startRemote() { return remote.start(); }
+        @JavascriptInterface public String remoteStatus() { return remote.status(); }
+        @JavascriptInterface public void stopRemote() { remote.stop(); }
         @JavascriptInterface public void fetchVocabulary() {
             runOnUiThread(() -> updates.fetchVocabulary());
         }

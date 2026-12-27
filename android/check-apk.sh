@@ -15,6 +15,7 @@ if [[ "${2:-}" != --native-only ]]; then
     unzip -p "$apk" assets/clipboard.html | cmp - android/clipboard.html
 fi
 unzip -p "$apk" assets/isrgrootx1.pem | cmp - android/isrgrootx1.pem
+unzip -p "$apk" assets/remote.html | cmp - android/remote.html
 code=$("$tools/aapt2" dump badging "$apk" | awk -F"'" '/^package: / {print $4}')
 [[ "$code" == "$(unzip -p "$apk" assets/native-code)" ]]
 echo "Verified Android 5.1 signature, alignment and native version."

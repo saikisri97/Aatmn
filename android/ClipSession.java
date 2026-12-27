@@ -20,6 +20,7 @@ import java.util.concurrent.TimeUnit;
 final class ClipSession implements Runnable {
     private static final int MAX_BYTES = 65536;
     private static final long LIFETIME = TimeUnit.MINUTES.toNanos(15);
+    interface Remote { boolean command(String action); }
     private final long started = System.nanoTime();
     private final ServerSocket server;
     private final byte[] clientPage;
@@ -28,13 +29,20 @@ final class ClipSession implements Runnable {
     private String text = "";
     private int revision;
     private int failures;
+    private final Remote remote;
+    private volatile String remoteToken;
 
     ClipSession(InetAddress address, byte[] clientPage) throws IOException {
+        this(address, clientPage, null);
+    }
+
+    ClipSession(InetAddress address, byte[] clientPage, Remote remote) throws IOException {
         if (!address.isSiteLocalAddress() && !address.isLoopbackAddress()) {
             throw new IOException("Use a private Wi-Fi address.");
         }
         code = String.format(Locale.US, "%08d", new SecureRandom().nextInt(100000000));
         this.clientPage = clientPage;
+        this.remote = remote;
         server = new ServerSocket(0, 4, address);
         server.setSoTimeout(1000);
         host = address.getHostAddress() + ":" + server.getLocalPort();
@@ -51,6 +59,7 @@ final class ClipSession implements Runnable {
 
     synchronized void close() {
         text = "";
+        remoteToken = null;
         try {
             server.close();
         } catch (IOException ignored) {}
@@ -119,6 +128,10 @@ final class ClipSession implements Runnable {
             reply(output, 200, clientPage);
             return;
         }
+        if (remote != null) {
+            serveRemote(output, lines[0], fields);
+            return;
+        }
         boolean writing = "POST /write HTTP/1.1".equals(lines[0]);
         if (!writing && !"POST /read HTTP/1.1".equals(lines[0])) {
             reply(output, 404, null);
@@ -157,6 +170,42 @@ final class ClipSession implements Runnable {
             offset += count;
         }
         reply(output, put(expected, new String(body, StandardCharsets.UTF_8)), null);
+    }
+
+    private void serveRemote(OutputStream output, String request, Map<String, String> fields)
+            throws IOException {
+        if (secondsLeft() <= 0) { reply(output, 410, null); return; }
+        if (fields.containsKey("content-length") && !"0".equals(fields.get("content-length"))) {
+            reply(output, 400, null);
+            return;
+        }
+        if ("POST /pair HTTP/1.1".equals(request)) {
+            if (remoteToken != null) { reply(output, 409, null); return; }
+            if (!code.equals(fields.get("x-aatmn-code"))) {
+                if (++failures >= 5) close();
+                reply(output, secondsLeft() > 0 ? 403 : 410, null);
+                return;
+            }
+            byte[] random = new byte[24];
+            new SecureRandom().nextBytes(random);
+            StringBuilder token = new StringBuilder(48);
+            for (byte value : random) token.append(String.format(Locale.US, "%02x", value & 255));
+            remoteToken = token.toString();
+            reply(output, 200, remoteToken.getBytes(StandardCharsets.US_ASCII));
+            return;
+        }
+        String prefix = "POST /control/", suffix = " HTTP/1.1";
+        if (!request.startsWith(prefix) || !request.endsWith(suffix)) {
+            reply(output, 404, null);
+            return;
+        }
+        String token = remoteToken;
+        if (token == null || !token.equals(fields.get("x-aatmn-remote"))) {
+            reply(output, 403, null);
+            return;
+        }
+        String action = request.substring(prefix.length(), request.length() - suffix.length());
+        reply(output, remote.command(action) ? 200 : 400, null);
     }
 
     private void reply(OutputStream output, int status, byte[] body) throws IOException {
